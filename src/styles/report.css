@@ -162,6 +162,7 @@
   padding: 0.25rem 0.35rem;
   text-align: left;
   vertical-align: top;
+  white-space: normal; /* 공통 표 스타일(th, td { white-space: nowrap })을 덮어써 보고서 영역 안에서 줄바꿈 */
   overflow-wrap: anywhere;
 }
 

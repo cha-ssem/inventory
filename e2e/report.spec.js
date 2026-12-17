@@ -12,6 +12,20 @@ const newWeeklyReport = async (page) => {
 }
 
 test.describe('점검 보고서', () => {
+  for (const width of [1280, 1024]) {
+    test(`${width}px 화면에서 보고서의 표가 보고서 영역을 벗어나지 않는다`, async ({ page }) => {
+      await page.setViewportSize({ width, height: 900 })
+      await loadInspectionSample(page)
+      await newWeeklyReport(page)
+      const overflow = await page.evaluate(() => {
+        const sheet = document.querySelector('[data-testid="report-sheet"]').getBoundingClientRect()
+        return [...document.querySelectorAll('.rs-table')].map((t) => Math.round(t.getBoundingClientRect().right - sheet.right))
+      })
+      expect(overflow.length).toBeGreaterThan(0)
+      overflow.forEach((px) => expect(px).toBeLessThanOrEqual(0))
+    })
+  }
+
   test('주간 초안을 만들고 → 문장을 고치면 미리 보기에 바로 보이고 → 확정 → 수정본(버전 2)을 만든다', async ({ page }) => {
     await loadInspectionSample(page)
     await newWeeklyReport(page)
