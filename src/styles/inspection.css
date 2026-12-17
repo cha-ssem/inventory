@@ -256,34 +256,45 @@ ul.plain {
   background: var(--danger-soft);
 }
 
-/* 현장점검 대시보드: 부품 때문에 막힌 요청 · 자주 고장 나는 설비 */
+/* 현장점검 대시보드: 조치가 늦은 요청 · 자주 고장 나는 설비 */
 .insp-panels {
   margin-bottom: 1.25rem;
 }
-.blocked-list {
+.overdue-list {
   list-style: none;
   margin: 0;
   padding: 0;
   display: grid;
-  gap: 0.75rem;
+  gap: 0.6rem;
 }
-.blocked-item {
-  border-left: 3px solid var(--danger, #c0392b);
-  padding: 0.25rem 0 0.25rem 0.75rem;
+.overdue-item {
+  border-left: 3px solid var(--border);
+  padding: 0.2rem 0 0.2rem 0.75rem;
 }
-.blocked-head {
+.overdue-item.pr-HIGH {
+  border-left-color: var(--danger);
+}
+.overdue-item.pr-MID {
+  border-left-color: var(--warning);
+}
+.overdue-head {
   display: flex;
   align-items: center;
   gap: 0.4rem;
   font-weight: 600;
 }
-.blocked-parts {
-  margin: 0.3rem 0 0;
-  padding-left: 1.1rem;
+.overdue-meta {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 0.15rem 0.75rem;
   font-size: 0.9rem;
 }
-.blocked-parts .short {
-  color: var(--danger, #c0392b);
+.overdue-side {
+  white-space: nowrap;
+}
+.overdue-side .unassigned {
+  color: var(--danger);
   font-weight: 600;
 }
 .insp-panels .note {

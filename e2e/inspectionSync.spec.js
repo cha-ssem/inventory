@@ -85,7 +85,7 @@ test('두 기기가 같은 설비의 화재를 동시에 감지해도, 동기화
   for (const page of [a, b]) {
     await page.goto('/#/inspections')
     await expect(page.getByTestId('insp-open')).toContainText('4')
-    await expect(page.getByRole('link', { name: '화재(불꽃) 감지 (선별기 1호기)' })).toHaveCount(1)
+    await expect(page.locator('.inspection-table').getByRole('link', { name: '화재(불꽃) 감지 (선별기 1호기)' })).toHaveCount(1)
   }
   await one.close()
   await two.close()

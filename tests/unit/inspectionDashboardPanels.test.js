@@ -1,56 +1,45 @@
 import { describe, it, expect } from 'vitest'
-import { blockedRequests, frequentMachines } from '../../src/domain/inspection/dashboardPanels.js'
+import { formatElapsed, frequentMachines, overdueRequests } from '../../src/domain/inspection/dashboardPanels.js'
 
-const parts = [
-  { partNo: 'RC-EQ-001', name: '파쇄 칼날 세트', unit: 'SET' },
-  { partNo: 'RC-EQ-003', name: '베어링 유닛', unit: 'EA' },
-  { partNo: 'RC-SP-002', name: 'V벨트 세트', unit: 'SET' },
-  { partNo: 'RC-OLD', name: '단종 부품', unit: 'EA', active: false },
-]
 const req = (id, over) => ({
   requestId: id, siteId: 'ST-01', machineId: 'EQ-01', title: '모터 과전류', priority: 'MID', status: 'REQUESTED',
   requestedAt: '2026-12-10T00:00:00.000Z', recurCount: 0, ...over,
 })
 
-describe('blockedRequests (부품 때문에 막힌 요청)', () => {
-  const stockMap = new Map([['RC-EQ-001', 1], ['RC-EQ-003', 0], ['RC-SP-002', 5]])
+describe('overdueRequests (조치가 늦은 요청)', () => {
+  const NOW = '2026-12-17T12:00:00.000Z'
 
-  it('재고가 요청 수량보다 적은 부품이 있는 열린 요청만, 모자란 부품 줄과 함께', () => {
+  it('열린 요청만, 긴급 → 보통 → 낮음, 같은 우선순위는 오래 기다린 순, 경과 시간과 함께', () => {
     const requests = [
-      req('R-1', { requestedParts: [{ partNo: 'RC-EQ-003', qty: 1 }, { partNo: 'RC-SP-002', qty: 1 }] }),
-      req('R-2', { requestedParts: [{ partNo: 'RC-SP-002', qty: 1 }] }), // 충분
-      req('R-3', { status: 'COMPLETED', requestedParts: [{ partNo: 'RC-EQ-003', qty: 1 }] }), // 닫힌 요청
-      req('R-4'), // 부품 요청 없음
+      req('A', { priority: 'MID', requestedAt: '2026-12-16T12:00:00.000Z' }),
+      req('B', { priority: 'MID', requestedAt: '2026-12-10T12:00:00.000Z', status: 'ASSIGNED', assignee: '박점검' }),
+      req('C', { priority: 'HIGH', requestedAt: '2026-12-17T10:00:00.000Z', status: 'IN_PROGRESS' }),
+      req('D', { priority: 'LOW', requestedAt: '2026-12-01T00:00:00.000Z' }),
+      req('E', { status: 'COMPLETED' }),
+      req('F', { status: 'CANCELLED' }),
     ]
-    const result = blockedRequests({ requests, parts, stockMap })
-    expect(result.map((b) => b.request.requestId)).toEqual(['R-1'])
-    expect(result[0].lines).toEqual([{ partNo: 'RC-EQ-003', name: '베어링 유닛', unit: 'EA', qty: 1, stock: 0, state: 'SHORT', shared: false }])
+    const result = overdueRequests({ requests, now: NOW })
+    expect(result.map((o) => o.request.requestId)).toEqual(['C', 'B', 'A', 'D'])
+    expect(result[0].elapsedMs).toBe(2 * 3_600_000)
   })
 
-  it('같은 부품을 여러 요청이 원하면 긴급 → 먼저 요청한 순으로 재고를 나눠, 뒤 요청을 막힌 것으로 본다', () => {
-    const requests = [
-      req('R-old', { requestedAt: '2026-12-01T00:00:00.000Z', requestedParts: [{ partNo: 'RC-EQ-001', qty: 1 }] }),
-      req('R-high', { priority: 'HIGH', requestedAt: '2026-12-05T00:00:00.000Z', requestedParts: [{ partNo: 'RC-EQ-001', qty: 1 }] }),
-    ]
-    const result = blockedRequests({ requests, parts, stockMap })
-    expect(result.map((b) => b.request.requestId)).toEqual(['R-old'])
-    expect(result[0].lines[0]).toMatchObject({ partNo: 'RC-EQ-001', qty: 1, stock: 1, shared: true })
+  it('요청 시각이 지금보다 뒤면(기기 시계 차이) 경과 0', () => {
+    const [o] = overdueRequests({ requests: [req('A', { requestedAt: '2026-12-18T00:00:00.000Z' })], now: NOW })
+    expect(o.elapsedMs).toBe(0)
   })
+})
 
-  it('사용 중지·알 수 없는 부품도 막힌 것으로 본다', () => {
-    const requests = [req('R-5', { requestedParts: [{ partNo: 'RC-OLD', qty: 1 }, { partNo: 'XX-1', qty: 1 }] })]
-    const [blocked] = blockedRequests({ requests, parts, stockMap: new Map([['RC-OLD', 9]]) })
-    expect(blocked.lines.map((l) => l.state)).toEqual(['INACTIVE', 'UNKNOWN'])
-  })
-
-  it('긴급 → 오래된 순으로 돌려준다', () => {
-    const short = [{ partNo: 'RC-EQ-003', qty: 1 }]
-    const requests = [
-      req('A', { requestedAt: '2026-12-09T00:00:00.000Z', requestedParts: short }),
-      req('B', { requestedAt: '2026-12-01T00:00:00.000Z', requestedParts: short }),
-      req('C', { priority: 'HIGH', requestedAt: '2026-12-10T00:00:00.000Z', requestedParts: short }),
-    ]
-    expect(blockedRequests({ requests, parts, stockMap }).map((b) => b.request.requestId)).toEqual(['C', 'B', 'A'])
+describe('formatElapsed', () => {
+  it.each([
+    [0, '방금'],
+    [59_000, '방금'],
+    [40 * 60_000, '40분'],
+    [5 * 3_600_000 + 20 * 60_000, '5시간 20분'],
+    [3 * 3_600_000, '3시간'],
+    [3 * 86_400_000 + 4 * 3_600_000 + 59 * 60_000, '3일 4시간'],
+    [2 * 86_400_000, '2일'],
+  ])('%d ms → %s', (ms, text) => {
+    expect(formatElapsed(ms)).toBe(text)
   })
 })
 

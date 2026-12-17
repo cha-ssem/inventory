@@ -1,7 +1,6 @@
 import { isOpenStatus } from './flow.js'
-import { partRequestRows, safeRequestedParts } from './partRequest.js'
 
-// 현장점검 대시보드 아래 두 칸: 부품 때문에 막힌 요청, 자주 고장 나는 설비
+// 현장점검 대시보드 아래 두 칸: 조치가 늦은 요청, 자주 고장 나는 설비
 
 const PRIORITY_RANK = { HIGH: 0, MID: 1, LOW: 2 }
 const DAY_MS = 86_400_000
@@ -9,39 +8,29 @@ export const FREQUENT_DAYS = 30
 export const PANEL_LIMIT = 5
 const NO_SITE = '본사 정비 중'
 
+const HOUR_MS = 3_600_000
+const MINUTE_MS = 60_000
+
 const byUrgency = (a, b) =>
   (PRIORITY_RANK[a.priority] ?? 3) - (PRIORITY_RANK[b.priority] ?? 3) || a.requestedAt.localeCompare(b.requestedAt)
 
-// 같은 품번은 수량을 합쳐 한 줄로
-const mergedParts = (requestedParts) =>
-  Object.entries(safeRequestedParts(requestedParts).reduce((acc, p) => ({ ...acc, [p.partNo]: (acc[p.partNo] ?? 0) + p.qty }), {})).map(
-    ([partNo, qty]) => ({ partNo, qty }),
-  )
+// 열린 요청을 긴급 → 보통 → 낮음, 같은 우선순위는 오래 기다린 순으로. elapsedMs: 요청부터 지금까지
+export const overdueRequests = ({ requests, now }) => {
+  const nowMs = Date.parse(now)
+  return requests
+    .filter((r) => isOpenStatus(r.status))
+    .sort(byUrgency)
+    .map((request) => ({ request, elapsedMs: Math.max(0, nowMs - Date.parse(request.requestedAt)) }))
+}
 
-// 남은 재고로 이 요청의 부품을 확인한다. shared: 재고 자체는 충분하지만 먼저 온 요청에 배정돼 모자람
-const checkLines = (rows, remaining) =>
-  rows.map((row) => {
-    if (row.state === 'INACTIVE' || row.state === 'UNKNOWN') return { ...row, shared: false }
-    const available = remaining.get(row.partNo) ?? 0
-    const state = available >= row.qty ? 'OK' : 'SHORT'
-    return { ...row, state, shared: state === 'SHORT' && row.stock >= row.qty }
-  })
-
-const takeStock = (remaining, lines) =>
-  new Map([...remaining, ...lines.map((l) => [l.partNo, Math.max(0, (remaining.get(l.partNo) ?? 0) - l.qty)])])
-
-// 열린 요청을 긴급 → 먼저 요청한 순으로 재고를 나눠 갖게 하고, 부품이 모자란 요청만 돌려준다
-export const blockedRequests = ({ requests, parts, stockMap }) => {
-  const queue = requests.filter((r) => isOpenStatus(r.status) && safeRequestedParts(r.requestedParts).length > 0).sort(byUrgency)
-  const { blocked } = queue.reduce(
-    ({ remaining, blocked: acc }, request) => {
-      const lines = checkLines(partRequestRows(mergedParts(request.requestedParts), parts, stockMap), remaining)
-      const short = lines.filter((l) => l.state !== 'OK')
-      return { remaining: takeStock(remaining, lines), blocked: short.length > 0 ? [...acc, { request, lines: short }] : acc }
-    },
-    { remaining: new Map(stockMap), blocked: [] },
-  )
-  return blocked
+// 경과 시간: 하루 넘으면 「N일 N시간」, 한 시간 넘으면 「N시간 N분」, 그 밑은 「N분」, 1분 안은 「방금」
+export const formatElapsed = (ms) => {
+  const days = Math.floor(ms / DAY_MS)
+  const hours = Math.floor((ms % DAY_MS) / HOUR_MS)
+  const minutes = Math.floor((ms % HOUR_MS) / MINUTE_MS)
+  if (days > 0) return hours > 0 ? `${days}일 ${hours}시간` : `${days}일`
+  if (hours > 0) return minutes > 0 ? `${hours}시간 ${minutes}분` : `${hours}시간`
+  return minutes > 0 ? `${minutes}분` : '방금'
 }
 
 const mostCommon = (titles) => {

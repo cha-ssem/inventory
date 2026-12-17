@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test'
-import { loadInspectionSample, loadSample, scanAndSubmit } from './helpers.js'
+import { loadInspectionSample, loadSample } from './helpers.js'
 
 test.describe('현장점검 확장', () => {
   test('샘플을 불러오면 기존 입출고 데이터는 두고 설비 부품과 재고만 더한다', async ({ page }) => {
@@ -50,7 +50,7 @@ test.describe('현장점검 흐름', () => {
     await dialog.getByRole('button', { name: '요청 등록' }).click()
     await expect(page.getByTestId('insp-open')).toContainText('4')
 
-    await page.getByRole('link', { name: '선별기 베어링 긴급 점검' }).click()
+    await page.locator('.inspection-table').getByRole('link', { name: '선별기 베어링 긴급 점검' }).click()
     await expect(page.getByRole('heading', { name: '선별기 베어링 긴급 점검' })).toBeVisible()
 
     await page.getByRole('button', { name: '담당자 배정' }).click()
@@ -87,13 +87,8 @@ test.describe('현장점검 흐름', () => {
     const panel = page.getByTestId('part-request')
     await expect(panel).toContainText('RC-EQ-009')
     await expect(panel).toContainText('건조기 히터')
-    // 샘플은 히터 6개를 모두 다른 시설로 보내 재고 0 → 부족. 2개 입고하면 출고 가능
-    await expect(panel.locator('tr[data-part-no="RC-EQ-009"] .stock')).toHaveText('0')
-    await expect(panel.locator('tr[data-part-no="RC-EQ-009"] .part-state')).toHaveText('재고 부족')
-    await page.goto('/#/inbound')
-    await scanAndSubmit(page, 'RC-EQ-009', { qty: 2, worker: '김설비' })
-    await page.goto('/#/inspection?id=RC-R-009')
-    await expect(panel.locator('tr[data-part-no="RC-EQ-009"] .stock')).toHaveText('2')
+    // 초기 재고 2×3=6, 요청 1개
+    await expect(panel.locator('tr[data-part-no="RC-EQ-009"] .stock')).toHaveText('6')
     await expect(panel.locator('tr[data-part-no="RC-EQ-009"] .part-state')).toHaveText('출고 가능')
 
     await page.getByRole('button', { name: '점검 시작' }).click()
@@ -107,7 +102,7 @@ test.describe('현장점검 흐름', () => {
 
     await expect(page.getByTestId('part-request')).toHaveCount(0)
     await page.goto('/#/stock')
-    await expect(page.locator('tr[data-part-no="RC-EQ-009"] td.stock')).toHaveText('1')
+    await expect(page.locator('tr[data-part-no="RC-EQ-009"] td.stock')).toHaveText('5')
   })
 
   test('재고보다 많이 쓰면 완료되지 않고 이유를 보여 준다', async ({ page }) => {

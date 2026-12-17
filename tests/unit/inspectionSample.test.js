@@ -1,6 +1,5 @@
 import { describe, it, expect } from 'vitest'
 import { generateInspectionSample, generateMachineStock } from '../../src/data/inspectionSample.js'
-import { blockedRequests } from '../../src/domain/inspection/dashboardPanels.js'
 import { MACHINE_PARTS } from '../../src/data/facilityCatalog.js'
 import { isValidInspectionState } from '../../src/domain/inspection/validation.js'
 import { isValidPart, isValidTransaction } from '../../src/domain/backup.js'
@@ -96,7 +95,7 @@ describe('generateMachineStock', () => {
     const used = generateInspectionSample({ now: NOW }).events.filter((e) => e.type === 'COMPLETE').flatMap((e) =>
       e.payload.usedParts.map((u) => ({ ...u, requestId: e.requestId })),
     )
-    const outs = transactions.filter((t) => t.type === 'OUT' && t.memo.startsWith('점검 '))
+    const outs = transactions.filter((t) => t.type === 'OUT')
     expect(outs).toHaveLength(used.length)
     used.forEach((u) => expect(outs.some((t) => t.partNo === u.partNo && t.qty === u.qty && t.memo.includes(u.requestId))).toBe(true))
     const stock = new Map()
@@ -104,16 +103,6 @@ describe('generateMachineStock', () => {
       stock.set(t.partNo, (stock.get(t.partNo) || 0) + (t.type === 'IN' ? t.qty : -t.qty))
       expect(stock.get(t.partNo)).toBeGreaterThanOrEqual(0)
     })
-  })
-
-  it('건조기 히터는 다른 시설 지원으로 모두 출고돼, 열린 「건조기 과열」 요청이 부품 때문에 막힌다 (대시보드 시연용)', () => {
-    const { parts, transactions } = generateMachineStock({ now: NOW })
-    const stock = transactions.reduce((acc, t) => new Map([...acc, [t.partNo, (acc.get(t.partNo) || 0) + (t.type === 'IN' ? t.qty : -t.qty)]]), new Map())
-    expect(stock.get('RC-EQ-009')).toBe(0)
-    expect(transactions.some((t) => t.partNo === 'RC-EQ-009' && t.type === 'OUT' && t.memo.includes('지원'))).toBe(true)
-    const requests = [...foldRequests(generateInspectionSample({ now: NOW }).events).values()]
-    const blocked = blockedRequests({ requests, parts, stockMap: stock })
-    expect(blocked.map((b) => b.request.title)).toEqual(['건조기 과열'])
   })
 
   it('기록은 시간 순서다 (입고가 출고보다 먼저)', () => {
