@@ -15,7 +15,7 @@ describe('generateInspectionSample', () => {
     expect(isValidInspectionState(sample)).toBe(true)
   })
 
-  it('여러 분야의 현장 8곳과 로봇 6대를 담는다', () => {
+  it('여러 분야의 현장 8곳과 설비 6대를 담는다', () => {
     expect(sample.sites).toHaveLength(8)
     expect(sample.machines).toHaveLength(6)
     const sectors = new Set(sample.sites.map((s) => s.sector))
@@ -23,12 +23,12 @@ describe('generateInspectionSample', () => {
     expect(new Set(sample.machines.map((r) => r.model))).toEqual(new Set(Object.keys(MODEL_METRICS)))
   })
 
-  it('로봇은 있는 현장에만 배치한다', () => {
+  it('설비는 있는 현장에만 배치한다', () => {
     const siteIds = new Set(sample.sites.map((s) => s.siteId))
     sample.machines.forEach((r) => expect(r.siteId === null || siteIds.has(r.siteId)).toBe(true))
   })
 
-  it('이벤트의 현장·로봇은 모두 존재한다', () => {
+  it('이벤트의 현장·설비는 모두 존재한다', () => {
     const siteIds = new Set(sample.sites.map((s) => s.siteId))
     const machineIds = new Set(sample.machines.map((r) => r.machineId))
     sample.events.filter((e) => e.type === 'REQUEST').forEach((e) => {
@@ -64,7 +64,7 @@ describe('generateInspectionSample', () => {
     expect(generateInspectionSample({ now: NOW })).toEqual(sample)
   })
 
-  it('점검에 쓴 부품은 로봇 부품 목록에 있다', () => {
+  it('점검에 쓴 부품은 설비 부품 목록에 있다', () => {
     const partNos = new Set(MACHINE_PARTS.map((p) => p.partNo))
     sample.events
       .filter((e) => e.type === 'COMPLETE')
@@ -74,7 +74,7 @@ describe('generateInspectionSample', () => {
 })
 
 describe('generateMachineStock', () => {
-  it('로봇 부품과 첫 입고 기록을 만든다', () => {
+  it('설비 부품과 첫 입고 기록을 만든다', () => {
     const { parts, transactions } = generateMachineStock({ now: NOW })
     expect(parts).toHaveLength(MACHINE_PARTS.length)
     parts.forEach((p) => expect(isValidPart(p)).toBe(true))
@@ -102,7 +102,7 @@ describe('generateMachineStock', () => {
     expect([...times].sort()).toEqual(times)
   })
 
-  it('품번은 YP- 로 시작해서 삼광 부품(SK-)과 겹치지 않는다', () => {
-    MACHINE_PARTS.forEach((p) => expect(p.partNo).toMatch(/^YP-[A-Z]+-\d{3}$/))
+  it('품번은 RC- 로 시작해서 삼광 부품(SK-)과 겹치지 않는다', () => {
+    MACHINE_PARTS.forEach((p) => expect(p.partNo).toMatch(/^RC-[A-Z]+-\d{3}$/))
   })
 })

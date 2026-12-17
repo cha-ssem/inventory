@@ -252,8 +252,8 @@ describe('여러 탭에서 같은 저장소를 쓸 때', () => {
 })
 
 describe('addCatalog (다른 회사 부품 묶음 추가)', () => {
-  const catalogPart = { partNo: 'YP-RV-001', name: '추진기 모듈', spec: '', unit: 'EA', safetyStock: 2, location: 'Y-01', active: true, createdAt: NOW, updatedAt: NOW }
-  const openingTx = { id: 'YP-OPEN-001', type: 'IN', partNo: 'YP-RV-001', qty: 6, partner: '', worker: '', memo: '', refId: null, createdAt: NOW }
+  const catalogPart = { partNo: 'RC-EQ-001', name: '파쇄 칼날 세트', spec: '', unit: 'EA', safetyStock: 2, location: 'Y-01', active: true, createdAt: NOW, updatedAt: NOW }
+  const openingTx = { id: 'RC-OPEN-001', type: 'IN', partNo: 'RC-EQ-001', qty: 6, partner: '', worker: '', memo: '', refId: null, createdAt: NOW }
 
   it('없는 부품과 그 첫 입고 기록을 더하고, 동기화 보낼 목록에 알린다', () => {
     const onLocalChange = vi.fn()
@@ -262,8 +262,8 @@ describe('addCatalog (다른 회사 부품 묶음 추가)', () => {
     onLocalChange.mockClear()
     const result = store.addCatalog({ parts: [catalogPart], transactions: [openingTx] })
     expect(result).toEqual({ ok: true, added: 1 })
-    expect(store.getState().parts.map((p) => p.partNo)).toEqual(['SK-AD-001', 'YP-RV-001'])
-    expect(store.getStockMap().get('YP-RV-001')).toBe(6)
+    expect(store.getState().parts.map((p) => p.partNo)).toEqual(['SK-AD-001', 'RC-EQ-001'])
+    expect(store.getStockMap().get('RC-EQ-001')).toBe(6)
     expect(onLocalChange).toHaveBeenCalledWith({ parts: [catalogPart], transactions: [openingTx] })
   })
 
@@ -272,7 +272,7 @@ describe('addCatalog (다른 회사 부품 묶음 추가)', () => {
     store.addCatalog({ parts: [catalogPart], transactions: [openingTx] })
     const again = store.addCatalog({ parts: [{ ...catalogPart, name: '바뀐 이름' }], transactions: [{ ...openingTx, id: 'other' }] })
     expect(again).toEqual({ ok: true, added: 0 })
-    expect(store.getState().parts[0].name).toBe('추진기 모듈')
+    expect(store.getState().parts[0].name).toBe('파쇄 칼날 세트')
     expect(store.getState().transactions).toHaveLength(1)
   })
 
@@ -288,10 +288,10 @@ describe('recordOutboundBatch (점검에 쓴 부품 한 번에 출고)', () => {
     let n = 0
     const onLocalChange = vi.fn()
     const store = createStore({ storage: fakeStorage(), now: () => NOW, makeId: () => `id-${++n}`, onLocalChange })
-    store.addPart({ partNo: 'YP-SP-001', name: '실링 키트', unit: 'SET', safetyStock: 2 })
-    store.addPart({ partNo: 'YP-RV-001', name: '추진기', unit: 'EA', safetyStock: 1 })
-    store.recordInbound({ partNo: 'YP-SP-001', qty: 3 })
-    store.recordInbound({ partNo: 'YP-RV-001', qty: 1 })
+    store.addPart({ partNo: 'RC-SP-001', name: '실링 키트', unit: 'SET', safetyStock: 2 })
+    store.addPart({ partNo: 'RC-EQ-001', name: '파쇄 칼날', unit: 'EA', safetyStock: 1 })
+    store.recordInbound({ partNo: 'RC-SP-001', qty: 3 })
+    store.recordInbound({ partNo: 'RC-EQ-001', qty: 1 })
     onLocalChange.mockClear()
     return { store, onLocalChange }
   }
@@ -299,25 +299,25 @@ describe('recordOutboundBatch (점검에 쓴 부품 한 번에 출고)', () => {
   it('모두 재고가 있으면 한 번에 출고하고 낮아진 품목을 알려 준다', () => {
     const { store, onLocalChange } = setup()
     const result = store.recordOutboundBatch([
-      { partNo: 'yp-sp-001', qty: 2, memo: '점검 R-1' },
-      { partNo: 'YP-RV-001', qty: 1, memo: '점검 R-1' },
+      { partNo: 'rc-sp-001', qty: 2, memo: '점검 R-1' },
+      { partNo: 'RC-EQ-001', qty: 1, memo: '점검 R-1' },
     ])
     expect(result.ok).toBe(true)
     expect(result.value).toHaveLength(2)
-    expect(result.low).toEqual(['YP-SP-001', 'YP-RV-001'])
-    expect(store.getStockMap().get('YP-SP-001')).toBe(1)
+    expect(result.low).toEqual(['RC-SP-001', 'RC-EQ-001'])
+    expect(store.getStockMap().get('RC-SP-001')).toBe(1)
     expect(onLocalChange).toHaveBeenCalledTimes(1)
   })
 
   it('하나라도 재고가 모자라면 아무것도 출고하지 않는다', () => {
     const { store } = setup()
     const result = store.recordOutboundBatch([
-      { partNo: 'YP-SP-001', qty: 1 },
-      { partNo: 'YP-RV-001', qty: 2 },
+      { partNo: 'RC-SP-001', qty: 1 },
+      { partNo: 'RC-EQ-001', qty: 2 },
     ])
     expect(result.ok).toBe(false)
     expect(result.errors).toEqual([{ index: 1, error: expect.stringMatching(/재고/) }])
-    expect(store.getStockMap().get('YP-SP-001')).toBe(3)
+    expect(store.getStockMap().get('RC-SP-001')).toBe(3)
   })
 
   it('등록되지 않은 부품이면 거부한다', () => {
@@ -335,10 +335,10 @@ describe('recordOutboundBatch idPrefix', () => {
   it('기록 ID를 접두어로 만들고, 이미 있는 ID면 다시 출고하지 않는다', () => {
     let n = 0
     const store = createStore({ storage: fakeStorage(), now: () => NOW, makeId: () => `id-${++n}` })
-    store.addPart({ partNo: 'YP-SP-001', name: '실링 키트', unit: 'SET', safetyStock: 0 })
-    store.recordInbound({ partNo: 'YP-SP-001', qty: 5 })
-    expect(store.recordOutboundBatch([{ partNo: 'YP-SP-001', qty: 1 }], { idPrefix: 'E-9' }).value[0].id).toBe('E-9-OUT-1')
-    expect(store.recordOutboundBatch([{ partNo: 'YP-SP-001', qty: 1 }], { idPrefix: 'E-9' })).toMatchObject({ ok: false })
-    expect(store.getStockMap().get('YP-SP-001')).toBe(4)
+    store.addPart({ partNo: 'RC-SP-001', name: '실링 키트', unit: 'SET', safetyStock: 0 })
+    store.recordInbound({ partNo: 'RC-SP-001', qty: 5 })
+    expect(store.recordOutboundBatch([{ partNo: 'RC-SP-001', qty: 1 }], { idPrefix: 'E-9' }).value[0].id).toBe('E-9-OUT-1')
+    expect(store.recordOutboundBatch([{ partNo: 'RC-SP-001', qty: 1 }], { idPrefix: 'E-9' })).toMatchObject({ ok: false })
+    expect(store.getStockMap().get('RC-SP-001')).toBe(4)
   })
 })

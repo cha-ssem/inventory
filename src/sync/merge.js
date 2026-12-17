@@ -1,4 +1,4 @@
-// key 기준으로, 수정일시(updatedAt)가 더 최신인 쪽을 남긴다 (부품·현장·로봇). 같은 키가 여러 번 있어도 하나만 남긴다.
+// key 기준으로, 수정일시(updatedAt)가 더 최신인 쪽을 남긴다 (부품·현장·설비). 같은 키가 여러 번 있어도 하나만 남긴다.
 export const mergeLatest = (base, incoming, key) => {
   const byKey = new Map()
   const keep = (item) => {

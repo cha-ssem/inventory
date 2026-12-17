@@ -23,13 +23,13 @@ export const sparkline = (values, metric) => {
 
 const formatValue = (metric, value) => {
   if (value === undefined) return '-'
-  if (metric === 'leak') return value >= 1 ? '감지됨' : '없음'
+  if (metric === 'fire') return value >= 1 ? '감지됨' : '없음'
   return `${value}${METRICS[metric].unit ? ` ${METRICS[metric].unit}` : ''}`
 }
 
 export const machineCard = (machine, siteName) => {
   const metrics = rulesFor(machine.model).map((r) => r.metric)
-  const allMetrics = [...new Set(['depth', ...metrics])]
+  const allMetrics = [...new Set(metrics)]
   return html`<article class="machine-card panel" data-machine-id="${machine.machineId}">
     <header class="machine-head">
       <div>

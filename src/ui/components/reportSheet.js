@@ -22,7 +22,7 @@ const completedTable = (items) =>
   items.length === 0
     ? html`<p class="rs-empty">기간 안에 완료한 점검이 없습니다.</p>`
     : html`<table class="rs-table">
-        <thead><tr><th>완료 일시</th><th>현장</th><th>로봇</th><th>점검</th><th>결과</th><th>사용 부품</th></tr></thead>
+        <thead><tr><th>완료 일시</th><th>현장</th><th>설비</th><th>점검</th><th>결과</th><th>사용 부품</th></tr></thead>
         <tbody>
           ${items.map(
             (c) => html`<tr>

@@ -21,11 +21,11 @@ const feedItem = (f) => html`<li>
 
 const feedView = (feed) =>
   feed.length === 0
-    ? html`<p class="muted">아직 감지된 이상이 없습니다. 로봇 카드에서 [이상 넣기]를 눌러 보세요.</p>`
+    ? html`<p class="muted">아직 감지된 이상이 없습니다. 설비 카드에서 [이상 넣기]를 눌러 보세요.</p>`
     : html`<ul class="alert-feed">${feed.map(feedItem)}</ul>`
 
 const noMachinesView = html`<div class="empty">
-  현장에 나가 있는 로봇이 없습니다. <a href="#/settings">설정 → 수중 점검 로봇 현장점검 샘플</a>에서 샘플을 불러오세요.
+  현장에서 가동 중인 설비가 없습니다. <a href="#/settings">설정 → 폐기물 처리 설비 현장점검 샘플</a>에서 샘플을 불러오세요.
 </div>`
 
 const layout = (deployed, siteName, autoRequest) => html`${sectionBanner()}<div class="page-head">
@@ -130,7 +130,7 @@ const mountMonitor = (view, { inspection }, session) => {
   }
 }
 
-// 로봇·현장 목록이 바뀌면(동기화, 다른 탭) 화면을 새로 그린다. 그래야 옮겨진 로봇의 예전 현장으로 요청이 생기지 않는다.
+// 설비·현장 목록이 바뀌면(동기화, 다른 탭) 화면을 새로 그린다. 그래야 옮겨진 설비의 예전 현장으로 요청이 생기지 않는다.
 // 다른 탭이 저장하면 같은 내용이어도 새 객체로 읽히므로, 감시에 쓰는 값으로 비교한다
 const deploymentKey = ({ machines, sites }) =>
   JSON.stringify([machines.map((r) => [r.machineId, r.model, r.siteId, r.active, r.name]), sites.map((s) => [s.siteId, s.active, s.name])])
@@ -139,7 +139,7 @@ export const renderMonitor = (container, deps) => {
   const { inspection } = deps
   let shown = deploymentKey(inspection.getState())
   let unmount = () => {}
-  // 로봇·현장이 바뀌어 다시 그려도 자동 생성 설정·최근 감지·재시도 대기는 이어진다
+  // 설비·현장이 바뀌어 다시 그려도 자동 생성 설정·최근 감지·재시도 대기는 이어진다
   const session = { autoRequest: true, feed: [], suppressed: new Map(), drawFeed: () => {}, syncAutoBox: () => {} }
   const mount = () => {
     unmount()

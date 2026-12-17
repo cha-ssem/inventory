@@ -4,9 +4,9 @@ import { loadAppsScript } from '../support/fakeGoogle.js'
 // 실제 Code.gs·Report.gs를 가짜 Google 서비스 위에서 실행한다
 const TOKEN = 'servertoken01234567'
 const report = {
-  title: '일간 점검 보고서 (2026-10-19)', period: 'DAILY', from: '2026-10-19', to: '2026-10-19', siteNames: ['청솔댐 취수탑'],
+  title: '일간 점검 보고서 (2026-10-19)', period: 'DAILY', from: '2026-10-19', to: '2026-10-19', siteNames: ['한빛군 자원순환센터 선별동'],
   stats: { completed: 1, ok: 1, issue: 0, fail: 0, newRequests: 1, open: 0, urgentOpen: 0, partsUsed: 0 },
-  completed: [{ siteName: '청솔댐 취수탑', machineName: 'V1', title: '정기 점검', result: 'OK', findings: '이상 없음', actions: '', usedParts: [] }],
+  completed: [{ siteName: '한빛군 자원순환센터 선별동', machineName: '파쇄기 1호기', title: '정기 점검', result: 'OK', findings: '이상 없음', actions: '', usedParts: [] }],
   open: [],
 }
 const draft = { summary: '점검 1건을 마쳤습니다.', findings: '특이 사항 없음', actions: '조치 사항 없음', nextPlan: '남은 점검 요청 없음' }

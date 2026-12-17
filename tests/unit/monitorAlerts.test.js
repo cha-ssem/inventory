@@ -4,11 +4,11 @@ import { planAlerts } from '../../src/domain/monitor/alerts.js'
 const NOW = '2026-10-19T09:00:00.000Z'
 const MIN = 60_000
 const at = (minutesAgo) => new Date(Date.parse(NOW) - minutesAgo * MIN).toISOString()
-const machine = { machineId: 'RV-01', model: 'V1', siteId: 'ST-01', name: 'V1 영상 1호기' }
-const leakRule = { id: 'leak', metric: 'leak', kind: 'BOOL', threshold: 1, windowN: 1, priority: 'HIGH', title: '누수 감지', cooldownMin: 10 }
-const violation = { machine, rule: leakRule, reading: { metric: 'leak', value: 1 } }
+const machine = { machineId: 'EQ-01', model: 'SH', siteId: 'ST-01', name: '파쇄기 1호기' }
+const leakRule = { id: 'fire', metric: 'fire', kind: 'BOOL', threshold: 1, windowN: 1, priority: 'HIGH', title: '건조기 과열', cooldownMin: 10 }
+const violation = { machine, rule: leakRule, reading: { metric: 'fire', value: 1 } }
 const openRequest = (overrides = {}) => ({
-  requestId: 'R-1', machineId: 'RV-01', ruleId: 'leak', status: 'REQUESTED', source: 'SENSOR', requestedAt: at(30), lastRecurAt: null, ...overrides,
+  requestId: 'R-1', machineId: 'EQ-01', ruleId: 'fire', status: 'REQUESTED', source: 'SENSOR', requestedAt: at(30), lastRecurAt: null, ...overrides,
 })
 
 describe('planAlerts', () => {
@@ -17,14 +17,14 @@ describe('planAlerts', () => {
     expect(action).toEqual({
       kind: 'REQUEST',
       input: {
-        siteId: 'ST-01', machineId: 'RV-01', source: 'SENSOR', priority: 'HIGH', ruleId: 'leak',
-        title: '누수 감지 (V1 영상 1호기)', detail: '센서 기준을 넘었습니다: 누수 감지', reading: { metric: 'leak', value: 1 },
+        siteId: 'ST-01', machineId: 'EQ-01', source: 'SENSOR', priority: 'HIGH', ruleId: 'fire',
+        title: '건조기 과열 (파쇄기 1호기)', detail: '센서 기준을 넘었습니다: 건조기 과열', reading: { metric: 'fire', value: 1 },
       },
     })
   })
 
-  it('같은 로봇·같은 기준의 열린 요청이 있으면 재발생으로 기록한다', () => {
-    expect(planAlerts([violation], [openRequest()], NOW)).toEqual([{ kind: 'RECUR', requestId: 'R-1', reading: { metric: 'leak', value: 1 } }])
+  it('같은 설비·같은 기준의 열린 요청이 있으면 재발생으로 기록한다', () => {
+    expect(planAlerts([violation], [openRequest()], NOW)).toEqual([{ kind: 'RECUR', requestId: 'R-1', reading: { metric: 'fire', value: 1 } }])
   })
 
   it('재발생은 기준의 대기 시간(cooldown) 안이면 다시 기록하지 않는다', () => {
@@ -38,16 +38,16 @@ describe('planAlerts', () => {
     expect(action.kind).toBe('REQUEST')
   })
 
-  it('다른 기준·다른 로봇의 요청은 상관없다', () => {
-    expect(planAlerts([violation], [openRequest({ ruleId: 'battery' })], NOW)[0].kind).toBe('REQUEST')
-    expect(planAlerts([violation], [openRequest({ machineId: 'RV-02' })], NOW)[0].kind).toBe('REQUEST')
+  it('다른 기준·다른 설비의 요청은 상관없다', () => {
+    expect(planAlerts([violation], [openRequest({ ruleId: 'bearing-hot' })], NOW)[0].kind).toBe('REQUEST')
+    expect(planAlerts([violation], [openRequest({ machineId: 'EQ-02' })], NOW)[0].kind).toBe('REQUEST')
   })
 
-  it('현장에 배치되지 않은 로봇은 요청을 만들지 않는다', () => {
+  it('현장에 배치되지 않은 설비는 요청을 만들지 않는다', () => {
     expect(planAlerts([{ ...violation, machine: { ...machine, siteId: null } }], [], NOW)).toEqual([])
   })
 
-  it('한 번에 같은 로봇·기준이 두 번 오면 하나만 만든다', () => {
+  it('한 번에 같은 설비·기준이 두 번 오면 하나만 만든다', () => {
     expect(planAlerts([violation, violation], [], NOW)).toHaveLength(1)
   })
 
@@ -61,6 +61,6 @@ describe('planAlerts', () => {
 
   it('로그 분석에서 온 위반은 출처를 LOG로 남긴다', () => {
     const [action] = planAlerts([violation], [], NOW, { source: 'LOG' })
-    expect(action.input).toMatchObject({ source: 'LOG', title: '로그 분석: 누수 감지 (V1 영상 1호기)' })
+    expect(action.input).toMatchObject({ source: 'LOG', title: '로그 분석: 건조기 과열 (파쇄기 1호기)' })
   })
 })

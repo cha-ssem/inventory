@@ -21,8 +21,8 @@ const newWeeklyReport = async (page) => {
 const AI_BODY = {
   summary: '이번 주 점검 3건을 마쳤고 그중 2건은 조치가 필요했습니다.',
   findings: '- 가람대교 교각 P7 · 균열 폭 0.3mm 확인',
-  actions: '- 청솔댐 취수탑 · 배터리팩 교체',
-  nextPlan: '- [보통] 남해항 방파제 · 케이슨 이음부 스캔',
+  actions: '- 한빛군 자원순환센터 선별동 · 베어링 유닛 교체',
+  nextPlan: '- [보통] 한빛군 자원순환센터 건조동 · 건조기 배출 함수율 확인',
 }
 
 test.describe('AI 보고서 초안', () => {

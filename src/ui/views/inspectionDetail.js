@@ -78,7 +78,7 @@ const detailView = (request, { sites, machines }, store) => html`${sectionBanner
     <div class="panel-head"><h2>요청 정보</h2>${statusBadge(request.status)}</div>
     <dl class="detail-list">
       <dt>현장</dt><dd>${siteLabel(sites, request.siteId)}</dd>
-      <dt>로봇</dt><dd>${machineLabel(machines, request.machineId)}</dd>
+      <dt>설비</dt><dd>${machineLabel(machines, request.machineId)}</dd>
       <dt>우선순위</dt><dd>${priorityBadge(request.priority)}</dd>
       <dt>출처</dt><dd>${sourceLabel(request.source)}${readingText(request.lastReading)}${request.recurCount > 0 ? ` · 재발생 ${request.recurCount}회` : ''}</dd>
       <dt>담당</dt><dd>${request.assignee || '-'}${request.dueDate ? ` (예정 ${request.dueDate})` : ''}</dd>

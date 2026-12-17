@@ -14,11 +14,11 @@ beforeAll(() => {
 const plain = (v) => JSON.parse(JSON.stringify(v))
 const submission = {
   reportId: 'rp-1', version: 2, title: '주간 점검 보고서 (2026-10-12 ~ 2026-10-18)', period: 'WEEKLY', from: '2026-10-12', to: '2026-10-18',
-  siteNames: ['청솔댐 취수탑'], author: '김수중', aiUsed: true, finalizedAt: '2026-10-19T01:00:00.000Z',
+  siteNames: ['한빛군 자원순환센터 선별동'], author: '김설비', aiUsed: true, finalizedAt: '2026-10-19T01:00:00.000Z',
   body: { summary: '요약', findings: '- 발견', actions: '- 조치', nextPlan: '- 계획' },
   stats: { completed: 1, ok: 0, issue: 1, fail: 0, newRequests: 2, open: 1, urgentOpen: 1, partsUsed: 1 },
-  completed: [{ siteName: '청솔댐 취수탑', machineName: 'V1', title: '배터리 점검', result: 'ISSUE', findings: '셀 편차', actions: '교체', usedParts: [{ partNo: 'YP-RV-009', qty: 1 }], completedAt: '2026-10-18T01:00:00.000Z' }],
-  open: [{ siteName: '해오름 원전', title: '누수 감지', priority: 'HIGH', status: 'ASSIGNED', assignee: '박점검', dueDate: '2026-10-20' }],
+  completed: [{ siteName: '한빛군 자원순환센터 선별동', machineName: '선별기 1호기', title: '베어링 점검', result: 'ISSUE', findings: '베어링 과열', actions: '교체', usedParts: [{ partNo: 'RC-EQ-003', qty: 1 }], completedAt: '2026-10-18T01:00:00.000Z' }],
+  open: [{ siteName: '한빛군 자원순환센터 건조동', title: '건조기 과열', priority: 'HIGH', status: 'ASSIGNED', assignee: '박점검', dueDate: '2026-10-20' }],
 }
 
 describe('sanitizeSubmission', () => {
@@ -120,8 +120,8 @@ describe('buildReportHtml', () => {
     const value = gs.sanitizeSubmission({ ...submission, body: { ...submission.body, findings: '<script>alert(1)</script> & "x"' } }).value
     const out = gs.buildReportHtml(value, '2026-10-19T02:00:00.000Z')
     expect(out).toContain('주간 점검 보고서')
-    expect(out).toContain('청솔댐 취수탑')
-    expect(out).toContain('배터리 점검')
+    expect(out).toContain('한빛군 자원순환센터 선별동')
+    expect(out).toContain('베어링 점검')
     expect(out).toContain('&lt;script&gt;alert(1)&lt;/script&gt; &amp; &quot;x&quot;')
     expect(out).not.toContain('<script>')
     expect(out).toContain('AI 초안 사용')

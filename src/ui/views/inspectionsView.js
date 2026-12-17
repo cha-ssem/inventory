@@ -28,7 +28,7 @@ const requestTable = (requests, { sites, machines }) => {
   return html`<div class="table-wrap">
     <table class="inspection-table table-cards">
       <thead>
-        <tr><th>우선</th><th>점검 제목</th><th>현장</th><th>로봇</th><th>상태</th><th>담당</th><th>요청 일시</th><th>출처</th></tr>
+        <tr><th>우선</th><th>점검 제목</th><th>현장</th><th>설비</th><th>상태</th><th>담당</th><th>요청 일시</th><th>출처</th></tr>
       </thead>
       <tbody>
         ${requests.map(
@@ -36,7 +36,7 @@ const requestTable = (requests, { sites, machines }) => {
             <td data-label="우선">${priorityBadge(r.priority)}</td>
             <td class="card-title" data-label="점검 제목"><a href="#/inspection?id=${encodeURIComponent(r.requestId)}">${r.title}</a>${r.recurCount > 0 ? html` <span class="muted">(재발생 ${r.recurCount}회)</span>` : ''}</td>
             <td data-label="현장">${nameOf(sites, 'siteId', r.siteId)}</td>
-            <td data-label="로봇">${nameOf(machines, 'machineId', r.machineId)}</td>
+            <td data-label="설비">${nameOf(machines, 'machineId', r.machineId)}</td>
             <td data-label="상태">${statusBadge(r.status)}</td>
             <td data-label="담당">${r.assignee || '-'}</td>
             <td class="nowrap" data-label="요청 일시">${formatDateTime(r.requestedAt)}</td>
@@ -49,7 +49,7 @@ const requestTable = (requests, { sites, machines }) => {
 }
 
 const NO_DATA = html`<div class="empty">
-  등록된 현장이 없습니다. <a href="#/settings">설정 → 수중 점검 로봇 현장점검 샘플</a>에서 샘플을 불러오세요.
+  등록된 현장이 없습니다. <a href="#/settings">설정 → 폐기물 처리 설비 현장점검 샘플</a>에서 샘플을 불러오세요.
 </div>`
 
 const siteOptions = (sites, selected) => html`${option('', '전체 현장', selected)}${sites.map((s) => option(s.siteId, s.name, selected))}`

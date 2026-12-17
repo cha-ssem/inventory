@@ -33,15 +33,15 @@ test('현장(휴대폰)에서 점검을 시작하면 사무실 PC에도 반영�
   await phone.goto('/#/inspections')
   await expect(phone.getByTestId('insp-open')).toContainText('3')
 
-  // 휴대폰: 배정된 누수 점검(YP-R-009)을 시작
-  await phone.goto('/#/inspection?id=YP-R-009')
+  // 휴대폰: 배정된 건조기 과열 점검(RC-R-009)을 시작
+  await phone.goto('/#/inspection?id=RC-R-009')
   await phone.getByRole('button', { name: '점검 시작' }).click()
   await phone.getByRole('dialog').getByRole('button', { name: '점검 시작' }).click()
   await expect(phone.locator('.badge-st-IN_PROGRESS')).toBeVisible()
   await syncNow(phone)
 
   await syncNow(pc)
-  await pc.goto('/#/inspection?id=YP-R-009')
+  await pc.goto('/#/inspection?id=RC-R-009')
   await expect(pc.locator('.badge-st-IN_PROGRESS')).toBeVisible()
 
   await office.close()
@@ -58,7 +58,7 @@ test('예전 Apps Script에 연결해도 입출고 동기화는 되고, 다시 �
   await expect(page.locator('.sync-slot')).toContainText('다시 배포')
 })
 
-test('두 기기가 같은 로봇의 누수를 동시에 감지해도, 동기화 뒤 열린 요청은 하나다', async ({ browser }) => {
+test('두 기기가 같은 설비의 화재를 동시에 감지해도, 동기화 뒤 열린 요청은 하나다', async ({ browser }) => {
   const server = createFakeAppsScript()
   const one = await browser.newContext()
   const two = await browser.newContext()
@@ -73,10 +73,10 @@ test('두 기기가 같은 로봇의 누수를 동시에 감지해도, 동기화
   // 동기화 전에 두 기기가 각자 감지 → 각자 요청을 만든다
   for (const page of [a, b]) {
     await page.goto('/#/monitor')
-    const card = page.locator('[data-machine-id="RV-02"]')
-    await card.getByLabel('넣을 이상').selectOption('leak')
+    const card = page.locator('[data-machine-id="EQ-02"]')
+    await card.getByLabel('넣을 이상').selectOption('fire')
     await card.getByRole('button', { name: '이상 넣기' }).click()
-    await expect(page.getByTestId('alert-feed')).toContainText('누수 감지 (V1 영상 2호기)')
+    await expect(page.getByTestId('alert-feed')).toContainText('화재(불꽃) 감지 (선별기 1호기)')
   }
   await syncNow(a)
   await syncNow(b)
@@ -85,7 +85,7 @@ test('두 기기가 같은 로봇의 누수를 동시에 감지해도, 동기화
   for (const page of [a, b]) {
     await page.goto('/#/inspections')
     await expect(page.getByTestId('insp-open')).toContainText('4')
-    await expect(page.getByRole('link', { name: '누수 감지 (V1 영상 2호기)' })).toHaveCount(1)
+    await expect(page.getByRole('link', { name: '화재(불꽃) 감지 (선별기 1호기)' })).toHaveCount(1)
   }
   await one.close()
   await two.close()

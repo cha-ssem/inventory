@@ -8,7 +8,7 @@ import { createFakeBackend } from '../support/fakeBackend.js'
 
 const CONFIG = { url: 'https://script.google.com/macros/s/AKfycbx/exec', token: 'tok0123456789abcdef' }
 const snapshot = { stats: { completed: 0, ok: 0, issue: 0, fail: 0, newRequests: 0, open: 0, urgentOpen: 0, partsUsed: 0 }, completed: [], newRequests: [], open: [] }
-const input = { period: 'DAILY', from: '2026-10-19', to: '2026-10-19', siteIds: ['ST-01'], siteNames: ['청솔댐 취수탑'] }
+const input = { period: 'DAILY', from: '2026-10-19', to: '2026-10-19', siteIds: ['ST-01'], siteNames: ['한빛군 자원순환센터 선별동'] }
 
 const memoryKv = ({ failSet = () => false } = {}) => {
   const map = new Map()
@@ -79,7 +79,7 @@ describe('보고서 동기화 채널', () => {
     await a.engine.connect(CONFIG, 'merge')
     await b.engine.connect(CONFIG, 'download')
 
-    const report = a.finalized('김수중')
+    const report = a.finalized('김설비')
     expect(a.engine.getStatus().pending).toBe(1)
     await a.engine.syncNow()
     expect(a.engine.getStatus()).toMatchObject({ state: 'ok', pending: 0 })

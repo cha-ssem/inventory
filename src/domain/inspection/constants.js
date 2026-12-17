@@ -1,41 +1,39 @@
-// 현장점검(수중 점검 로봇) 도메인의 고정 값
+// 현장점검(폐기물 처리 설비) 도메인의 고정 값
 
 export const SECTORS = Object.freeze({
-  DAM: '댐',
-  PORT: '항만',
-  NUCLEAR: '원자력 발전소',
-  SHIPYARD: '조선',
-  BRIDGE: '교량',
-  RIVER: '하천',
+  OPERATION: '위탁운영 시설',
+  SRF: 'SRF 생산시설',
+  CLEANUP: '방치폐기물 처리현장',
+  DELIVERY: '설비 납품처',
 })
 
 export const MACHINE_MODELS = Object.freeze({
-  V1: 'ROVINS-V1 영상 점검',
-  V2: 'ROVINS-V2 소나 3D 스캔',
-  V3: 'ROVINS-V3 청소',
-  V4: 'ROVINS-V4 로봇팔 작업',
+  SH: '다축 파쇄기',
+  IS: '타격식 복합 선별기',
+  DR: '저온 건조기',
+  MS: '자력 선별기',
 })
 
 // 센서 지표: 이름, 단위, 그래프 범위
 export const METRICS = Object.freeze({
-  depth: { label: '수심', unit: 'm', min: 0, max: 60 },
-  waterTemp: { label: '수온', unit: '℃', min: 0, max: 40 },
-  battery: { label: '배터리', unit: '%', min: 0, max: 100 },
-  leak: { label: '누수 감지', unit: '', min: 0, max: 1 },
-  motorCurrent: { label: '추진기 전류', unit: 'A', min: 0, max: 30 },
-  turbidity: { label: '탁도', unit: 'NTU', min: 0, max: 200 },
-  sonarSignal: { label: '소나 신호 품질', unit: '%', min: 0, max: 100 },
-  suctionPressure: { label: '흡입 압력', unit: 'kPa', min: 0, max: 100 },
-  armTorque: { label: '로봇팔 토크', unit: 'N·m', min: 0, max: 120 },
+  motorCurrent: { label: '모터 전류', unit: 'A', min: 0, max: 200 },
+  bearingTemp: { label: '베어링 온도', unit: '℃', min: 0, max: 120 },
+  vibration: { label: '진동', unit: 'mm/s', min: 0, max: 20 },
+  fire: { label: '화재(불꽃) 감지', unit: '', min: 0, max: 1 },
+  bladeWear: { label: '칼날 마모도', unit: '%', min: 0, max: 100 },
+  hydraulicPressure: { label: '유압', unit: 'bar', min: 0, max: 250 },
+  airflow: { label: '송풍 풍량', unit: '㎥/분', min: 0, max: 300 },
+  dryerTemp: { label: '건조 온도', unit: '℃', min: 0, max: 200 },
+  conveyorSpeed: { label: '컨베이어 속도', unit: 'm/min', min: 0, max: 60 },
 })
 
-const COMMON_METRICS = ['depth', 'waterTemp', 'battery', 'leak', 'motorCurrent']
+const COMMON_METRICS = ['motorCurrent', 'bearingTemp', 'vibration', 'fire']
 
 export const MODEL_METRICS = Object.freeze({
-  V1: [...COMMON_METRICS, 'turbidity'],
-  V2: [...COMMON_METRICS, 'sonarSignal'],
-  V3: [...COMMON_METRICS, 'suctionPressure'],
-  V4: [...COMMON_METRICS, 'armTorque'],
+  SH: [...COMMON_METRICS, 'bladeWear', 'hydraulicPressure'],
+  IS: [...COMMON_METRICS, 'airflow'],
+  DR: [...COMMON_METRICS, 'dryerTemp'],
+  MS: [...COMMON_METRICS, 'conveyorSpeed'],
 })
 
 // 점검 이벤트: 지우지 않고 추가만 한다. 요청의 현재 상태는 이벤트를 차례로 접어서 계산한다.
@@ -81,4 +79,4 @@ export const INSPECTION_LIMITS = Object.freeze({
 })
 
 export const SITE_ID_PATTERN = /^ST-\d{2,4}$/
-export const MACHINE_ID_PATTERN = /^RV-\d{2,4}$/
+export const MACHINE_ID_PATTERN = /^EQ-\d{2,4}$/

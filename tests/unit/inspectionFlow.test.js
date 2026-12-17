@@ -8,15 +8,15 @@ import {
 } from '../../src/domain/inspection/flow.js'
 
 const AT = '2026-10-19T01:00:00.000Z'
-const site = { siteId: 'ST-01', name: '청솔댐 취수탑', sector: 'DAM', active: true, updatedAt: AT }
-const stopped = { siteId: 'ST-02', name: '중지 현장', sector: 'DAM', active: false, updatedAt: AT }
-const machine = { machineId: 'RV-01', model: 'V1', name: 'V1 1호기', siteId: 'ST-01', active: true, updatedAt: AT }
+const site = { siteId: 'ST-01', name: '한빛군 자원순환센터 선별동', sector: 'OPERATION', active: true, updatedAt: AT }
+const stopped = { siteId: 'ST-02', name: '중지 현장', sector: 'OPERATION', active: false, updatedAt: AT }
+const machine = { machineId: 'EQ-01', model: 'SH', name: 'V1 1호기', siteId: 'ST-01', active: true, updatedAt: AT }
 const masters = { sites: [site, stopped], machines: [machine] }
 
 let n = 0
-const ctx = (at = AT) => ({ now: at, makeId: () => `id-${++n}`, actor: '김수중' })
+const ctx = (at = AT) => ({ now: at, makeId: () => `id-${++n}`, actor: '김설비' })
 
-const requestInput = { siteId: 'ST-01', machineId: 'RV-01', priority: 'HIGH', title: ' 정기 점검 ', detail: '' }
+const requestInput = { siteId: 'ST-01', machineId: 'EQ-01', priority: 'HIGH', title: ' 정기 점검 ', detail: '' }
 
 const newRequest = (input = requestInput, at = AT) => {
   const result = createRequestEvent(input, masters, ctx(at))
@@ -34,7 +34,7 @@ const step = (events, type, input = {}, at = AT) => {
 describe('createRequestEvent', () => {
   it('점검 요청 이벤트를 만든다 (요청 ID 새로 발급, 글자 앞뒤 공백 제거)', () => {
     const event = newRequest()
-    expect(event).toMatchObject({ type: 'REQUEST', at: AT, actor: '김수중', payload: { siteId: 'ST-01', machineId: 'RV-01', source: 'MANUAL', priority: 'HIGH', title: '정기 점검' } })
+    expect(event).toMatchObject({ type: 'REQUEST', at: AT, actor: '김설비', payload: { siteId: 'ST-01', machineId: 'EQ-01', source: 'MANUAL', priority: 'HIGH', title: '정기 점검' } })
     expect(event.requestId).toMatch(/^R-/)
     expect(event.id).not.toBe(event.requestId)
   })
@@ -42,7 +42,7 @@ describe('createRequestEvent', () => {
   it.each([
     ['없는 현장', { siteId: 'ST-99' }, /현장/],
     ['사용 중지된 현장', { siteId: 'ST-02' }, /사용 중지/],
-    ['없는 로봇', { machineId: 'RV-99' }, /로봇/],
+    ['없는 설비', { machineId: 'EQ-99' }, /설비/],
     ['제목 없음', { title: '  ' }, /제목/],
     ['긴 제목', { title: '가'.repeat(101) }, /100자/],
     ['긴 설명', { detail: '가'.repeat(501) }, /500자/],
@@ -55,8 +55,8 @@ describe('createRequestEvent', () => {
   })
 
   it('센서가 만든 요청은 측정값을 함께 남긴다', () => {
-    const result = createRequestEvent({ ...requestInput, source: 'SENSOR', ruleId: 'leak', reading: { metric: 'leak', value: 1 } }, masters, ctx())
-    expect(result.value.payload).toMatchObject({ source: 'SENSOR', ruleId: 'leak', reading: { metric: 'leak', value: 1 } })
+    const result = createRequestEvent({ ...requestInput, source: 'SENSOR', ruleId: 'fire', reading: { metric: 'fire', value: 1 } }, masters, ctx())
+    expect(result.value.payload).toMatchObject({ source: 'SENSOR', ruleId: 'fire', reading: { metric: 'fire', value: 1 } })
   })
 })
 
@@ -64,23 +64,23 @@ describe('foldRequests', () => {
   it('요청 → 배정 → 시작 → 완료를 차례로 접어 현재 상태를 계산한다', () => {
     let events = [newRequest()]
     expect(foldRequests(events).get(events[0].requestId).status).toBe('REQUESTED')
-    events = step(events, 'ASSIGN', { assignee: '이로봇', dueDate: '2026-10-20' }, '2026-10-19T02:00:00.000Z')
-    expect(foldRequests(events).get(events[0].requestId)).toMatchObject({ status: 'ASSIGNED', assignee: '이로봇', dueDate: '2026-10-20' })
+    events = step(events, 'ASSIGN', { assignee: '이설비', dueDate: '2026-10-20' }, '2026-10-19T02:00:00.000Z')
+    expect(foldRequests(events).get(events[0].requestId)).toMatchObject({ status: 'ASSIGNED', assignee: '이설비', dueDate: '2026-10-20' })
     events = step(events, 'START', {}, '2026-10-19T03:00:00.000Z')
-    events = step(events, 'COMPLETE', { result: 'ISSUE', findings: '균열', actions: '보수 요청', usedParts: [{ partNo: 'yp-sp-001', qty: '2' }] }, '2026-10-19T04:00:00.000Z')
+    events = step(events, 'COMPLETE', { result: 'ISSUE', findings: '균열', actions: '보수 요청', usedParts: [{ partNo: 'rc-sp-001', qty: '2' }] }, '2026-10-19T04:00:00.000Z')
     const request = foldRequests(events).get(events[0].requestId)
     expect(request).toMatchObject({
       status: 'COMPLETED',
       startedAt: '2026-10-19T03:00:00.000Z',
       completedAt: '2026-10-19T04:00:00.000Z',
-      completion: { result: 'ISSUE', findings: '균열', actions: '보수 요청', usedParts: [{ partNo: 'YP-SP-001', qty: 2 }] },
+      completion: { result: 'ISSUE', findings: '균열', actions: '보수 요청', usedParts: [{ partNo: 'RC-SP-001', qty: 2 }] },
     })
     expect(request.history.map((e) => e.type)).toEqual(['REQUEST', 'ASSIGN', 'START', 'COMPLETE'])
   })
 
   it('허용되지 않는 순서의 이벤트(다른 기기에서 겹친 완료 등)는 건너뛴다', () => {
     let events = [newRequest()]
-    events = step(events, 'ASSIGN', { assignee: '이로봇' })
+    events = step(events, 'ASSIGN', { assignee: '이설비' })
     events = step(events, 'START')
     events = step(events, 'COMPLETE', { result: 'OK' }, '2026-10-19T05:00:00.000Z')
     const duplicate = { ...events.at(-1), id: 'other-device', at: '2026-10-19T06:00:00.000Z', payload: { result: 'FAIL', findings: '', actions: '', usedParts: [] } }
@@ -91,7 +91,7 @@ describe('foldRequests', () => {
 
   it('이벤트가 저장 순서와 달라도 시각 순서로 접는다', () => {
     let events = [newRequest()]
-    events = step(events, 'ASSIGN', { assignee: '이로봇' }, '2026-10-19T02:00:00.000Z')
+    events = step(events, 'ASSIGN', { assignee: '이설비' }, '2026-10-19T02:00:00.000Z')
     events = step(events, 'START', {}, '2026-10-19T03:00:00.000Z')
     const shuffled = [events[2], events[0], events[1]]
     expect(foldRequests(shuffled).get(events[0].requestId).status).toBe('IN_PROGRESS')
@@ -103,9 +103,9 @@ describe('foldRequests', () => {
   })
 
   it('재발생(RECUR)은 횟수와 마지막 측정값을 남긴다', () => {
-    let events = [newRequest({ ...requestInput, source: 'SENSOR', reading: { metric: 'leak', value: 1 } })]
-    events = step(events, 'RECUR', { reading: { metric: 'leak', value: 1 } }, '2026-10-19T02:00:00.000Z')
-    events = step(events, 'RECUR', { reading: { metric: 'leak', value: 1 } }, '2026-10-19T03:00:00.000Z')
+    let events = [newRequest({ ...requestInput, source: 'SENSOR', reading: { metric: 'fire', value: 1 } })]
+    events = step(events, 'RECUR', { reading: { metric: 'fire', value: 1 } }, '2026-10-19T02:00:00.000Z')
+    events = step(events, 'RECUR', { reading: { metric: 'fire', value: 1 } }, '2026-10-19T03:00:00.000Z')
     expect(foldRequests(events).get(events[0].requestId)).toMatchObject({ recurCount: 2, lastRecurAt: '2026-10-19T03:00:00.000Z' })
   })
 
@@ -130,7 +130,7 @@ describe('createTransitionEvent', () => {
   })
 
   it('점검 중에는 취소할 수 없다 (완료로 결과를 남긴다)', () => {
-    let events = step(requested(), 'ASSIGN', { assignee: '이로봇' })
+    let events = step(requested(), 'ASSIGN', { assignee: '이설비' })
     events = step(events, 'START')
     const request = foldRequests(events).get(events[0].requestId)
     expect(createTransitionEvent(request, 'CANCEL', { reason: 'x' }, ctx()).ok).toBe(false)
@@ -142,7 +142,7 @@ describe('createTransitionEvent', () => {
 
   it.each([
     ['배정: 담당자 없음', 'ASSIGN', { assignee: ' ' }, /담당자/],
-    ['배정: 날짜 형식', 'ASSIGN', { assignee: '이로봇', dueDate: '10/20' }, /날짜/],
+    ['배정: 날짜 형식', 'ASSIGN', { assignee: '이설비', dueDate: '10/20' }, /날짜/],
     ['취소: 사유 없음', 'CANCEL', { reason: '' }, /사유/],
   ])('%s', (_, type, input, message) => {
     const events = requested()
@@ -152,7 +152,7 @@ describe('createTransitionEvent', () => {
 
   describe('완료 입력', () => {
     const inProgress = () => {
-      let events = step(requested(), 'ASSIGN', { assignee: '이로봇' })
+      let events = step(requested(), 'ASSIGN', { assignee: '이설비' })
       events = step(events, 'START')
       return foldRequests(events).get(events[0].requestId)
     }
@@ -160,7 +160,7 @@ describe('createTransitionEvent', () => {
     it.each([
       ['결과 없음', { result: '' }, /결과/],
       ['긴 점검 내용', { result: 'OK', findings: '가'.repeat(1001) }, /1000자/],
-      ['부품 수량', { result: 'OK', usedParts: [{ partNo: 'YP-SP-001', qty: 0 }] }, /수량/],
+      ['부품 수량', { result: 'OK', usedParts: [{ partNo: 'RC-SP-001', qty: 0 }] }, /수량/],
       ['부품 품번', { result: 'OK', usedParts: [{ partNo: '', qty: 1 }] }, /품번/],
       ['부품 너무 많음', { result: 'OK', usedParts: Array.from({ length: 21 }, (_, i) => ({ partNo: `P-${i}`, qty: 1 })) }, /20종/],
       ['같은 부품 두 줄', { result: 'OK', usedParts: [{ partNo: 'P-1', qty: 1 }, { partNo: 'p-1', qty: 2 }] }, /한 번만/],
@@ -207,7 +207,7 @@ describe('listRequests', () => {
 describe('기기 간 시계 차이·충돌', () => {
   it('이 기기 시계가 늦어도 새 이벤트는 그 요청의 마지막 이벤트보다 뒤 시각으로 찍는다', () => {
     let events = [newRequest(requestInput, '2026-10-19T05:00:00.000Z')]
-    events = step(events, 'ASSIGN', { assignee: '이로봇' }, '2026-10-19T05:10:00.000Z')
+    events = step(events, 'ASSIGN', { assignee: '이설비' }, '2026-10-19T05:10:00.000Z')
     events = step(events, 'START', {}, '2026-10-19T05:20:00.000Z')
     // 10분 늦은 기기에서 완료
     events = step(events, 'COMPLETE', { result: 'OK' }, '2026-10-19T05:10:00.000Z')
@@ -218,7 +218,7 @@ describe('기기 간 시계 차이·충돌', () => {
 
   it('반영되지 않은 이벤트(다른 기기의 늦은 완료 등)는 skipped로 남긴다', () => {
     let events = [newRequest()]
-    events = step(events, 'ASSIGN', { assignee: '이로봇' })
+    events = step(events, 'ASSIGN', { assignee: '이설비' })
     events = step(events, 'START')
     events = step(events, 'COMPLETE', { result: 'OK' }, '2026-10-19T05:00:00.000Z')
     const late = { ...events.at(-1), id: 'other', at: '2026-10-19T06:00:00.000Z', payload: { result: 'ISSUE', findings: '', actions: '', usedParts: [{ partNo: 'P', qty: 1 }] } }
@@ -227,7 +227,7 @@ describe('기기 간 시계 차이·충돌', () => {
   })
 
   it('내용(JSON)이 서버 한도보다 크면 만들지 않는다', () => {
-    let events = step([newRequest()], 'ASSIGN', { assignee: '이로봇' })
+    let events = step([newRequest()], 'ASSIGN', { assignee: '이설비' })
     events = step(events, 'START')
     const request = foldRequests(events).get(events[0].requestId)
     const quotes = '"'.repeat(1000)
@@ -237,9 +237,9 @@ describe('기기 간 시계 차이·충돌', () => {
 })
 
 describe('여러 기기의 자동 요청 합치기', () => {
-  const sensor = (overrides = {}) => ({ ...requestInput, source: 'SENSOR', ruleId: 'leak', reading: { metric: 'leak', value: 1 }, ...overrides })
+  const sensor = (overrides = {}) => ({ ...requestInput, source: 'SENSOR', ruleId: 'fire', reading: { metric: 'fire', value: 1 }, ...overrides })
 
-  it('같은 로봇·기준의 자동 요청이 이미 열려 있으면, 나중 요청은 재발생으로 합쳐 하나만 보인다', () => {
+  it('같은 설비·기준의 자동 요청이 이미 열려 있으면, 나중 요청은 재발생으로 합쳐 하나만 보인다', () => {
     const a = newRequest(sensor(), '2026-10-19T01:00:00.000Z')
     const b = newRequest(sensor(), '2026-10-19T01:00:05.000Z')
     const requests = foldRequests([b, a])
@@ -250,10 +250,10 @@ describe('여러 기기의 자동 요청 합치기', () => {
   it('다른 기기가 배정까지 한 중복 요청은 합치지 않는다 (배정이 사라지지 않도록, 사람이 하나를 취소해 정리)', () => {
     const a = newRequest(sensor(), '2026-10-19T01:00:00.000Z')
     const b = newRequest(sensor(), '2026-10-19T01:00:05.000Z')
-    const assignB = { id: 'x', requestId: b.requestId, type: 'ASSIGN', at: '2026-10-19T01:01:00.000Z', actor: '', payload: { assignee: '이로봇', dueDate: '' } }
+    const assignB = { id: 'x', requestId: b.requestId, type: 'ASSIGN', at: '2026-10-19T01:01:00.000Z', actor: '', payload: { assignee: '이설비', dueDate: '' } }
     const requests = foldRequests([a, b, assignB])
     expect(requests.size).toBe(2)
-    expect(requests.get(b.requestId)).toMatchObject({ status: 'ASSIGNED', assignee: '이로봇' })
+    expect(requests.get(b.requestId)).toMatchObject({ status: 'ASSIGNED', assignee: '이설비' })
   })
 
   it('앞 요청이 끝났으면 새 요청으로 본다', () => {
@@ -263,10 +263,10 @@ describe('여러 기기의 자동 요청 합치기', () => {
     expect(foldRequests([...events, later]).size).toBe(2)
   })
 
-  it('직접 등록한 요청과 다른 기준·다른 로봇은 합치지 않는다', () => {
+  it('직접 등록한 요청과 다른 기준·다른 설비는 합치지 않는다', () => {
     const list = [
       newRequest(sensor()),
-      newRequest(sensor({ ruleId: 'battery-low', reading: { metric: 'battery', value: 10 } })),
+      newRequest(sensor({ ruleId: 'bearing-hot', reading: { metric: 'bearingTemp', value: 95 } })),
       newRequest(requestInput),
       newRequest(requestInput),
     ]
@@ -275,12 +275,12 @@ describe('여러 기기의 자동 요청 합치기', () => {
 })
 
 describe('확인 리뷰 반영: 사람이 손댄 요청은 합치지 않는다', () => {
-  const sensor = { ...requestInput, source: 'SENSOR', ruleId: 'leak', reading: { metric: 'leak', value: 1 } }
+  const sensor = { ...requestInput, source: 'SENSOR', ruleId: 'fire', reading: { metric: 'fire', value: 1 } }
 
   it('다른 기기에서 배정·완료까지 한 자동 요청은 합치지 않고 따로 보인다 (작업이 사라지지 않도록)', () => {
     const a = newRequest(sensor, '2026-10-19T01:00:00.000Z')
     let b = [newRequest(sensor, '2026-10-19T01:00:05.000Z')]
-    b = step(b, 'ASSIGN', { assignee: '이로봇' }, '2026-10-19T01:10:00.000Z')
+    b = step(b, 'ASSIGN', { assignee: '이설비' }, '2026-10-19T01:10:00.000Z')
     b = step(b, 'START', {}, '2026-10-19T01:20:00.000Z')
     b = step(b, 'COMPLETE', { result: 'OK' }, '2026-10-19T01:30:00.000Z')
     const requests = foldRequests([a, ...b])

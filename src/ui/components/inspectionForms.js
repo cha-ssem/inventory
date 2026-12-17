@@ -6,7 +6,7 @@ import { option, rememberInspector, rememberedInspector } from '../inspectionFor
 
 const actorField = (id) => html`<div class="field">
   <label for="${id}">작성자</label>
-  <input class="input" id="${id}" name="actor" maxlength="${INSPECTION_LIMITS.maxName}" value="${rememberedInspector()}" placeholder="예: 김수중" />
+  <input class="input" id="${id}" name="actor" maxlength="${INSPECTION_LIMITS.maxName}" value="${rememberedInspector()}" placeholder="예: 김설비" />
 </div>`
 
 const formButtons = (submitLabel, kind = 'btn-primary') => html`<div class="form-actions">
@@ -54,7 +54,7 @@ export const openRequestForm = ({ inspection, onDone, preset = {} }) => {
         <select class="input" id="rq-site" name="siteId">${activeSites.map((s) => option(s.siteId, s.name, firstSite))}</select>
       </div>
       <div class="field">
-        <label for="rq-machine">로봇 *</label>
+        <label for="rq-machine">설비 *</label>
         <select class="input" id="rq-machine" name="machineId">${machineOptions(machines, firstSite, preset.machineId)}</select>
       </div>
       <div class="field">
@@ -63,7 +63,7 @@ export const openRequestForm = ({ inspection, onDone, preset = {} }) => {
       </div>
       <div class="field">
         <label for="rq-title">점검 제목 *</label>
-        <input class="input" id="rq-title" name="title" maxlength="${INSPECTION_LIMITS.maxTitle}" value="${preset.title ?? ''}" placeholder="예: 취수탑 수중부 정기 영상 점검" autofocus />
+        <input class="input" id="rq-title" name="title" maxlength="${INSPECTION_LIMITS.maxTitle}" value="${preset.title ?? ''}" placeholder="예: 파쇄기 정기 점검 (칼날·파쇄축)" autofocus />
       </div>
       <div class="field">
         <label for="rq-detail">설명</label>
@@ -102,7 +102,7 @@ export const openStartForm = ({ inspection, request, onDone }) =>
   openFormModal({
     title: '점검 시작',
     content: html`<p class="confirm-message">${request.title}</p>
-      <p class="muted">현장에 도착해서 로봇을 투입할 때 누르세요. 시작 시각이 기록됩니다.</p>
+      <p class="muted">현장에 도착해서 설비를 세우고 점검을 시작할 때 누르세요. 시작 시각이 기록됩니다.</p>
       ${actorField('st-actor')} ${formButtons('점검 시작')}`,
     save: ({ actor }) => inspection.transition(request.requestId, 'START', {}, actor),
     successMessage: '점검을 시작했습니다.',

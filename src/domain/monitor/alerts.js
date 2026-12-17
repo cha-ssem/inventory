@@ -12,7 +12,7 @@ const minutesSince = (from, now) => {
 }
 
 // 센서·로그 위반을 점검 요청으로 바꾼다.
-// 같은 로봇·같은 기준으로 열린 요청이 있으면 새로 만들지 않고 재발생(RECUR)만 남기고, 그것도 기준의 대기 시간(cooldown)마다 한 번만.
+// 같은 설비·같은 기준으로 열린 요청이 있으면 새로 만들지 않고 재발생(RECUR)만 남기고, 그것도 기준의 대기 시간(cooldown)마다 한 번만.
 // violations: [{ machine, rule, reading }], requests: foldRequests 결과의 요청 목록
 export const planAlerts = (violations, requests, now, { source = 'SENSOR' } = {}) => {
   const seen = new Set()

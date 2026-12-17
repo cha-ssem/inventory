@@ -1,7 +1,8 @@
 import { REPORT_STATUSES, createDraft, finalizeReport, markSubmitted as markReportSubmitted, reviseReport, updateDraft } from '../domain/report/report.js'
 
 // 점검 보고서는 점검 동기화와 저장 키를 나눈다. 확정·제출본은 보고서 동기화 채널(reportChannel.js)이 다른 기기와 주고받는다.
-export const REPORT_STORAGE_KEY = 'samkwang-inventory:reports:v1'
+// v2: 폐기물 처리 설비로 바꾸며 새로 시작 (v1의 예전 보고서는 읽지 않음)
+export const REPORT_STORAGE_KEY = 'samkwang-inventory:reports:v2'
 
 const EMPTY = Object.freeze({ reports: [] })
 const SAVE_FAILED = '브라우저에 저장하지 못했습니다. 저장 공간을 확인한 뒤 다시 시도하세요. (방금 고친 내용은 화면에만 남아 있습니다)'

@@ -6,7 +6,7 @@ const TOKEN = 'servertoken01234567'
 const stats = { completed: 0, ok: 0, issue: 0, fail: 0, newRequests: 0, open: 0, urgentOpen: 0, partsUsed: 0 }
 const report = (changes = {}) => ({
   reportId: 'a1b2c3d4-0000-4000-8000-000000000001', title: '일간 점검 보고서 (2026-10-19)', period: 'DAILY', from: '2026-10-19', to: '2026-10-19',
-  siteIds: ['ST-01'], siteNames: ['청솔댐 취수탑'], status: 'FINALIZED', version: 1, supersedes: null, author: '', aiUsed: false,
+  siteIds: ['ST-01'], siteNames: ['한빛군 자원순환센터 선별동'], status: 'FINALIZED', version: 1, supersedes: null, author: '', aiUsed: false,
   body: { summary: '요약', findings: '=SUM(A1)', actions: '', nextPlan: '' },
   snapshot: { stats, completed: [], newRequests: [], open: [] },
   createdAt: '2026-10-19T01:00:00.000Z', updatedAt: '2026-10-19T02:00:00.000Z', finalizedAt: '2026-10-19T02:00:00.000Z',

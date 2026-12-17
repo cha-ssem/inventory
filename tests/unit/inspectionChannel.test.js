@@ -8,7 +8,7 @@ import { createFakeBackend } from '../support/fakeBackend.js'
 
 const NOW = '2026-10-19T09:00:00.000Z'
 const CONFIG = { url: 'https://script.google.com/macros/s/AKfycbx/exec', token: 'tok0123456789abcdef' }
-const request = { siteId: 'ST-01', machineId: 'RV-01', priority: 'HIGH', title: '수문 점검' }
+const request = { siteId: 'ST-01', machineId: 'EQ-01', priority: 'HIGH', title: '수문 점검' }
 
 const memoryKv = () => {
   const map = new Map()
@@ -103,14 +103,14 @@ describe('점검 동기화 채널', () => {
     await a.engine.connect(CONFIG, 'merge')
     await b.engine.connect(CONFIG, 'download')
 
-    const { requestId } = a.inspection.addRequest(request, '김수중').value
-    a.inspection.transition(requestId, 'ASSIGN', { assignee: '이로봇' })
+    const { requestId } = a.inspection.addRequest(request, '김설비').value
+    a.inspection.transition(requestId, 'ASSIGN', { assignee: '이설비' })
     expect(a.engine.getStatus().pending).toBe(2)
     await a.engine.syncNow()
     expect(a.engine.getStatus()).toMatchObject({ state: 'ok', pending: 0 })
 
     await b.engine.syncNow()
-    expect(b.inspection.getRequest(requestId)).toMatchObject({ status: 'ASSIGNED', assignee: '이로봇' })
+    expect(b.inspection.getRequest(requestId)).toMatchObject({ status: 'ASSIGNED', assignee: '이설비' })
     // 받은 위치 이후만 받는다
     expect(server.fetchImpl.mock.calls.map(([, init]) => JSON.parse(init.body)).filter((r) => r.action === 'inspPull').at(-1).offset).toBeGreaterThan(0)
   })

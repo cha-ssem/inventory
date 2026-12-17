@@ -1,5 +1,5 @@
 /**
- * 현장점검(수중 점검 로봇) 데이터 동기화: 현장·로봇·점검 이벤트를 시트에 저장한다.
+ * 현장점검(폐기물 처리 설비) 데이터 동기화: 현장·설비·점검 이벤트를 시트에 저장한다.
  * 입출고 동기화(push·pull)와 같은 연결 토큰·잠금·서식 규칙을 쓰고, 입출고 시트와 리비전은 건드리지 않는다.
  */
 
@@ -57,7 +57,7 @@ function handleInspPush(req) {
   }
 }
 
-// 클라이언트가 가진 이벤트 수(offset) 이후의 행만 돌려준다. 현장·로봇은 작아서 늘 전부 보낸다.
+// 클라이언트가 가진 이벤트 수(offset) 이후의 행만 돌려준다. 현장·설비는 작아서 늘 전부 보낸다.
 function handleInspPull(req) {
   var eventSheet = getSheet(SHEET_INSP_EVENTS, EVENT_COLUMNS)
   var offset = Number(req.offset) || 0

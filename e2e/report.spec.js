@@ -6,7 +6,7 @@ const newWeeklyReport = async (page) => {
   await page.getByRole('button', { name: '새 보고서' }).click()
   const dialog = page.getByRole('dialog')
   await dialog.getByLabel('기간 *').selectOption('WEEKLY')
-  await dialog.getByLabel('작성자').fill('김수중')
+  await dialog.getByLabel('작성자').fill('김설비')
   await dialog.getByRole('button', { name: '초안 만들기' }).click()
   await expect(page.getByTestId('report-sheet')).toBeVisible()
 }

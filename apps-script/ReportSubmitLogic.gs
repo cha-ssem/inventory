@@ -169,7 +169,7 @@ function buildReportHtml(sub, submittedAt) {
   }).join('')
   var stats = '완료 ' + s.completed + '건(이상 없음 ' + s.ok + ', 조치 필요 ' + s.issue + ', 점검 불가 ' + s.fail + ') · 새 요청 ' + s.newRequests +
     '건 · 남은 요청 ' + s.open + '건(긴급 ' + s.urgentOpen + ') · 사용 부품 ' + s.partsUsed + '개'
-  var completed = htmlTable(['현장', '로봇', '점검', '결과', '사용 부품'], sub.completed.map(function (c) {
+  var completed = htmlTable(['현장', '설비', '점검', '결과', '사용 부품'], sub.completed.map(function (c) {
     var parts = c.usedParts.map(function (u) {
       return u.partNo + ' ×' + u.qty
     }).join(', ')

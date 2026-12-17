@@ -45,5 +45,5 @@ export const loadInspectionSample = async (page) => {
   await page.goto('/#/settings')
   await page.getByRole('button', { name: '현장점검 샘플 불러오기' }).click()
   await page.getByRole('dialog').getByRole('button', { name: '불러오기' }).click()
-  await expect(page.getByTestId('inspection-summary')).toContainText('현장 8곳 · 로봇 6대')
+  await expect(page.getByTestId('inspection-summary')).toContainText('현장 8곳 · 설비 6대')
 }

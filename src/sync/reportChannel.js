@@ -6,8 +6,8 @@ import { countChanged } from './merge.js'
 // 확정·제출한 점검 보고서를 입출고와 같은 구글 시트 연결로 주고받는 동기화 채널 (engine.js의 channels에 붙인다).
 // 초안은 쓰던 기기에만 둔다. 보낼 목록에는 보고서 ID만 두고, 보낼 때 저장소의 최신 내용을 읽는다.
 export const REPORT_SYNC_KEYS = Object.freeze({
-  outbox: 'samkwang-inventory:report-sync-outbox',
-  meta: 'samkwang-inventory:report-sync-meta',
+  outbox: 'samkwang-inventory:report-sync-outbox:v2',
+  meta: 'samkwang-inventory:report-sync-meta:v2',
 })
 
 const EMPTY_META = Object.freeze({ rev: 0 })

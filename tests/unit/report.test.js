@@ -6,25 +6,25 @@ const LATER = '2026-10-19T10:00:00.000Z'
 const snapshot = {
   stats: { completed: 2, ok: 1, issue: 1, fail: 0, newRequests: 3, open: 1, urgentOpen: 1, partsUsed: 2 },
   completed: [
-    { requestId: 'R-1', siteName: '청솔댐 취수탑', machineName: 'V1', title: '정기 점검', result: 'OK', findings: '이상 없음', actions: '', usedParts: [] },
-    { requestId: 'R-2', siteName: '가람대교 교각 P7', machineName: 'V1', title: '균열', result: 'ISSUE', findings: '균열 0.3mm', actions: '정밀진단 요청', usedParts: [{ partNo: 'YP-SP-001', qty: 2 }] },
+    { requestId: 'R-1', siteName: '한빛군 자원순환센터 선별동', machineName: '파쇄기 1호기', title: '정기 점검', result: 'OK', findings: '이상 없음', actions: '', usedParts: [] },
+    { requestId: 'R-2', siteName: '새솔시 생활폐기물 선별장', machineName: '파쇄기 1호기', title: '균열', result: 'ISSUE', findings: '균열 0.3mm', actions: '정밀진단 요청', usedParts: [{ partNo: 'RC-SP-001', qty: 2 }] },
   ],
   newRequests: [],
-  open: [{ requestId: 'R-3', siteName: '해오름 원전', title: '누수 감지', priority: 'HIGH', status: 'ASSIGNED', assignee: '박점검', dueDate: '2026-10-20' }],
+  open: [{ requestId: 'R-3', siteName: '한빛군 자원순환센터 건조동', title: '건조기 과열', priority: 'HIGH', status: 'ASSIGNED', assignee: '박점검', dueDate: '2026-10-20' }],
 }
-const input = { period: 'WEEKLY', from: '2026-10-12', to: '2026-10-18', siteIds: ['ST-01', 'ST-07'], siteNames: ['청솔댐 취수탑', '가람대교 교각 P7'] }
+const input = { period: 'WEEKLY', from: '2026-10-12', to: '2026-10-18', siteIds: ['ST-01', 'ST-07'], siteNames: ['한빛군 자원순환센터 선별동', '새솔시 생활폐기물 선별장'] }
 let n = 0
-const ctx = { now: NOW, makeId: () => `id-${++n}`, author: '김수중' }
+const ctx = { now: NOW, makeId: () => `id-${++n}`, author: '김설비' }
 
 describe('defaultBody (AI 없이 만드는 기본 문장)', () => {
   it('요약에 숫자를, 주요 발견·조치에 조치가 필요했던 점검을, 다음 계획에 열린 요청을 넣는다', () => {
     const body = defaultBody(snapshot)
     expect(body.summary).toMatch(/점검 2건 완료.*이상 없음 1건.*조치 필요 1건/)
-    expect(body.findings).toContain('가람대교 교각 P7')
+    expect(body.findings).toContain('새솔시 생활폐기물 선별장')
     expect(body.findings).toContain('균열 0.3mm')
-    expect(body.findings).not.toContain('청솔댐')
+    expect(body.findings).not.toContain('한빛군')
     expect(body.actions).toContain('정밀진단 요청')
-    expect(body.nextPlan).toMatch(/\[긴급\] 해오름 원전 · 누수 감지 \(박점검, 2026-10-20\)/)
+    expect(body.nextPlan).toMatch(/\[긴급\] 한빛군 자원순환센터 건조동 · 건조기 과열 \(박점검, 2026-10-20\)/)
   })
 
   it('완료·열린 요청이 없으면 그렇다고 쓴다', () => {
@@ -40,7 +40,7 @@ describe('createDraft', () => {
     expect(result.ok).toBe(true)
     expect(result.value).toMatchObject({
       period: 'WEEKLY', from: '2026-10-12', to: '2026-10-18', siteIds: ['ST-01', 'ST-07'], status: 'DRAFT', version: 1,
-      supersedes: null, author: '김수중', createdAt: NOW, updatedAt: NOW, aiUsed: false,
+      supersedes: null, author: '김설비', createdAt: NOW, updatedAt: NOW, aiUsed: false,
       title: '주간 점검 보고서 (2026-10-12 ~ 2026-10-18)',
     })
     expect(result.value.snapshot).toEqual(snapshot)
@@ -89,8 +89,8 @@ describe('updateDraft · finalizeReport · reviseReport', () => {
 
   it('확정본을 고치려면 같은 내용으로 다음 버전 초안을 새로 만든다', () => {
     const final = finalizeReport(draft(), LATER).value
-    const revised = reviseReport(final, { now: LATER, makeId: () => 'new-id', author: '이로봇' })
-    expect(revised.value).toMatchObject({ reportId: 'new-id', version: 2, supersedes: final.reportId, status: 'DRAFT', body: final.body, snapshot: final.snapshot, author: '이로봇' })
+    const revised = reviseReport(final, { now: LATER, makeId: () => 'new-id', author: '이설비' })
+    expect(revised.value).toMatchObject({ reportId: 'new-id', version: 2, supersedes: final.reportId, status: 'DRAFT', body: final.body, snapshot: final.snapshot, author: '이설비' })
     expect(revised.value.finalizedAt).toBeUndefined()
     expect(reviseReport(draft(), ctx).ok).toBe(false)
   })

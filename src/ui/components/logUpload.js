@@ -11,7 +11,7 @@ const segmentTable = (segments, machines) => {
   return html`<div class="table-wrap">
       <table>
         <thead>
-          <tr><th><span class="sr-only">선택</span></th><th>로봇</th><th>기준</th><th>구간</th><th class="num">횟수</th><th class="num">가장 나쁜 값</th></tr>
+          <tr><th><span class="sr-only">선택</span></th><th>설비</th><th>기준</th><th>구간</th><th class="num">횟수</th><th class="num">가장 나쁜 값</th></tr>
         </thead>
         <tbody>
           ${segments.map(
@@ -38,7 +38,7 @@ export const mountLogUpload = (slot, { inspection, onViolations }) => {
   setHtml(
     slot,
     html`<div class="panel-head"><h2>로그 파일 분석</h2></div>
-      <p class="muted">로봇이 남긴 센서 로그(CSV: timestamp, machineId, metric, value)를 올리면 기준을 넘은 구간을 찾습니다. 2MB까지.</p>
+      <p class="muted">설비가 남긴 센서 로그(CSV: timestamp, machineId, metric, value)를 올리면 기준을 넘은 구간을 찾습니다. 2MB까지.</p>
       <div class="form-actions" style="justify-content:flex-start">
         <label class="btn">로그 파일 올리기<input type="file" accept=".csv,text/csv" data-log-file hidden /></label>
         <button type="button" class="btn" data-log-sample>샘플 로그 내려받기</button>
@@ -79,7 +79,7 @@ export const mountLogUpload = (slot, { inspection, onViolations }) => {
 
   const onClick = (event) => {
     if (event.target.closest('[data-log-sample]')) {
-      downloadFile(`ROVINS_센서로그_${toDateKey(new Date())}.csv`, buildSampleLog(machines(), new Date().toISOString()), 'text/csv;charset=utf-8')
+      downloadFile(`설비_센서로그_${toDateKey(new Date())}.csv`, buildSampleLog(machines(), new Date().toISOString()), 'text/csv;charset=utf-8')
     }
     if (event.target.closest('[data-log-request]')) requestSelected()
   }

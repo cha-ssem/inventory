@@ -12,7 +12,7 @@ const { createReportActions } = await import('../../src/ui/views/reportEditorAct
 const feedback = await import('../../src/ui/feedback.js')
 
 const snapshot = { stats: { completed: 0, ok: 0, issue: 0, fail: 0, newRequests: 0, open: 0, urgentOpen: 0, partsUsed: 0 }, completed: [], newRequests: [], open: [] }
-const input = { period: 'DAILY', from: '2026-10-19', to: '2026-10-19', siteIds: ['ST-01'], siteNames: ['청솔댐 취수탑'] }
+const input = { period: 'DAILY', from: '2026-10-19', to: '2026-10-19', siteIds: ['ST-01'], siteNames: ['한빛군 자원순환센터 선별동'] }
 const AI_BODY = { summary: 'AI 요약', findings: 'AI 발견', actions: 'AI 조치', nextPlan: 'AI 계획' }
 
 // 저장 성공·실패를 테스트 중에 바꿀 수 있는 저장소
@@ -44,7 +44,7 @@ const fakeView = (body) => {
 const setup = ({ server = async () => ({ ok: true, body: AI_BODY }) } = {}) => {
   const { control, storage } = switchableStorage()
   const reports = createReportStore({ storage, now: () => '2026-10-19T09:00:00.000Z', makeId: () => 'rp-1' })
-  reports.create(input, snapshot, '김수중')
+  reports.create(input, snapshot, '김설비')
   const { state, view } = fakeView(reports.get('rp-1').body)
   const sync = { getStatus: () => ({ connected: true }), callServer: vi.fn(server) }
   const inspection = { listRequests: () => [], getState: () => ({ requests: [], events: [], machines: [], sites: [] }) }

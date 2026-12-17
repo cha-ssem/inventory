@@ -4,10 +4,10 @@ import { readJson, writeJson } from './kvJson.js'
 import { countChanged, mergeLatest, unionById } from './merge.js'
 
 // 현장점검 데이터를 입출고와 같은 구글 시트 연결로 주고받는 동기화 채널 (engine.js의 channels에 붙인다).
-// 현장·로봇은 수정일시가 최신인 쪽, 점검 이벤트는 지우지 않고 추가만 하므로 ID 합집합으로 합친다.
+// 현장·설비는 수정일시가 최신인 쪽, 점검 이벤트는 지우지 않고 추가만 하므로 ID 합집합으로 합친다.
 export const INSPECTION_SYNC_KEYS = Object.freeze({
-  outbox: 'samkwang-inventory:insp-sync-outbox',
-  meta: 'samkwang-inventory:insp-sync-meta',
+  outbox: 'samkwang-inventory:insp-sync-outbox:v2',
+  meta: 'samkwang-inventory:insp-sync-meta:v2',
 })
 
 const EMPTY_OUTBOX = Object.freeze({ sites: [], machines: [], events: [] })
@@ -37,7 +37,7 @@ const takeBatch = (box) => ({
   events: box.events.slice(0, BATCH_SIZE),
 })
 
-// 서버가 처리한 이벤트와, 보낸 뒤 다시 바뀌지 않은 현장·로봇만 지운다
+// 서버가 처리한 이벤트와, 보낸 뒤 다시 바뀌지 않은 현장·설비만 지운다
 const ackBatch = (box, sent, handledIds) => {
   const handled = new Set(handledIds)
   const next = { events: box.events.filter((e) => !handled.has(e.id)) }

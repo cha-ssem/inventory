@@ -4,9 +4,9 @@ import { isNewerReport, isSharedReport, isValidRemoteReport, mergeReports } from
 const stats = { completed: 1, ok: 1, issue: 0, fail: 0, newRequests: 0, open: 0, urgentOpen: 0, partsUsed: 0 }
 const finalized = {
   reportId: 'rp-1', title: '일간 점검 보고서 (2026-10-19)', period: 'DAILY', from: '2026-10-19', to: '2026-10-19',
-  siteIds: ['ST-01'], siteNames: ['청솔댐 취수탑'], status: 'FINALIZED', version: 1, supersedes: null, author: '김수중', aiUsed: false,
+  siteIds: ['ST-01'], siteNames: ['한빛군 자원순환센터 선별동'], status: 'FINALIZED', version: 1, supersedes: null, author: '김설비', aiUsed: false,
   body: { summary: '요약', findings: '', actions: '', nextPlan: '' },
-  snapshot: { stats, completed: [{ siteName: '청솔댐 취수탑', usedParts: [] }], newRequests: [], open: [] },
+  snapshot: { stats, completed: [{ siteName: '한빛군 자원순환센터 선별동', usedParts: [] }], newRequests: [], open: [] },
   createdAt: '2026-10-19T01:00:00.000Z', updatedAt: '2026-10-19T02:00:00.000Z', finalizedAt: '2026-10-19T02:00:00.000Z',
 }
 const submitted = { ...finalized, status: 'SUBMITTED', submission: { submittedAt: '2026-10-19T03:00:00.000Z', mailStatus: 'SENT', recipients: 1 }, updatedAt: '2026-10-19T03:00:00.000Z' }

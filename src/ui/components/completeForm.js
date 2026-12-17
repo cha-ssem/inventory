@@ -5,7 +5,7 @@ import { formatNumber, html, qs, qsa } from '../dom.js'
 import { option } from '../inspectionFormat.js'
 import { actorField, formButtons, openFormModal } from './inspectionForms.js'
 
-// 이 로봇 모델에 자주 쓰는 부품을 먼저, 그 밖의 사용 중인 부품은 뒤에 둔다
+// 이 설비 모델에 자주 쓰는 부품을 먼저, 그 밖의 사용 중인 부품은 뒤에 둔다
 const partChoices = (store, model) => {
   const stock = store.getStockMap()
   const active = store.getState().parts.filter((p) => p.active !== false)
@@ -40,11 +40,11 @@ export const openCompleteForm = ({ store, inspection, request, machine, onDone }
       </div>
       <div class="field">
         <label for="cp-findings">점검 내용</label>
-        <textarea class="input" id="cp-findings" name="findings" rows="3" maxlength="${INSPECTION_LIMITS.maxNote}" placeholder="예: 수면 아래 1.2m 지점 균열 폭 0.3mm"></textarea>
+        <textarea class="input" id="cp-findings" name="findings" rows="3" maxlength="${INSPECTION_LIMITS.maxNote}" placeholder="예: 파쇄축에 철선이 감겨 과부하 발생"></textarea>
       </div>
       <div class="field">
         <label for="cp-actions">조치 내용</label>
-        <textarea class="input" id="cp-actions" name="actions" rows="2" maxlength="${INSPECTION_LIMITS.maxNote}" placeholder="예: 추진기 모듈 교체"></textarea>
+        <textarea class="input" id="cp-actions" name="actions" rows="2" maxlength="${INSPECTION_LIMITS.maxNote}" placeholder="예: 파쇄 칼날 세트 교체"></textarea>
       </div>
       <fieldset class="used-parts">
         <legend>사용 부품 <span class="muted">(완료하면 재고에서 출고됩니다)</span></legend>

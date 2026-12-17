@@ -3,14 +3,15 @@ import { MODEL_METRICS } from '../inspection/constants.js'
 // 센서 기준: 최근 windowN개 값이 모두 기준을 넘으면 위반이다 (순간 튀는 값으로 요청이 생기지 않도록).
 // kind: MAX(기준보다 큼) · MIN(기준보다 작음) · BOOL(1이면 위반). cooldownMin: 재발생을 다시 기록하기까지 기다리는 분.
 export const SENSOR_RULES = Object.freeze([
-  { id: 'leak', metric: 'leak', kind: 'BOOL', threshold: 1, windowN: 1, priority: 'HIGH', title: '누수 감지', cooldownMin: 10 },
-  { id: 'motor-overcurrent', metric: 'motorCurrent', kind: 'MAX', threshold: 20, windowN: 3, priority: 'HIGH', title: '추진기 과전류', cooldownMin: 10 },
-  { id: 'battery-low', metric: 'battery', kind: 'MIN', threshold: 20, windowN: 2, priority: 'MID', title: '배터리 부족', cooldownMin: 30 },
-  { id: 'water-hot', metric: 'waterTemp', kind: 'MAX', threshold: 35, windowN: 3, priority: 'LOW', title: '수온 높음', cooldownMin: 30 },
-  { id: 'turbidity-high', metric: 'turbidity', kind: 'MAX', threshold: 120, windowN: 3, priority: 'MID', title: '탁도 높음 (영상 판독 어려움)', cooldownMin: 30 },
-  { id: 'sonar-weak', metric: 'sonarSignal', kind: 'MIN', threshold: 40, windowN: 3, priority: 'MID', title: '소나 신호 약함', cooldownMin: 30 },
-  { id: 'suction-clog', metric: 'suctionPressure', kind: 'MAX', threshold: 85, windowN: 3, priority: 'MID', title: '흡입구 막힘 의심', cooldownMin: 20 },
-  { id: 'arm-overload', metric: 'armTorque', kind: 'MAX', threshold: 100, windowN: 2, priority: 'HIGH', title: '로봇팔 과부하', cooldownMin: 10 },
+  { id: 'fire', metric: 'fire', kind: 'BOOL', threshold: 1, windowN: 1, priority: 'HIGH', title: '화재(불꽃) 감지', cooldownMin: 10 },
+  { id: 'motor-overcurrent', metric: 'motorCurrent', kind: 'MAX', threshold: 150, windowN: 3, priority: 'HIGH', title: '모터 과전류 (이물질 걸림 의심)', cooldownMin: 10 },
+  { id: 'bearing-hot', metric: 'bearingTemp', kind: 'MAX', threshold: 85, windowN: 3, priority: 'HIGH', title: '베어링 과열', cooldownMin: 10 },
+  { id: 'vibration-high', metric: 'vibration', kind: 'MAX', threshold: 10, windowN: 3, priority: 'MID', title: '진동 이상', cooldownMin: 20 },
+  { id: 'blade-worn', metric: 'bladeWear', kind: 'MAX', threshold: 85, windowN: 2, priority: 'MID', title: '파쇄 칼날 교체 시기', cooldownMin: 30 },
+  { id: 'hydraulic-low', metric: 'hydraulicPressure', kind: 'MIN', threshold: 90, windowN: 3, priority: 'MID', title: '유압 저하', cooldownMin: 20 },
+  { id: 'airflow-low', metric: 'airflow', kind: 'MIN', threshold: 110, windowN: 3, priority: 'MID', title: '송풍 풍량 저하 (선별 효율 떨어짐)', cooldownMin: 30 },
+  { id: 'dryer-hot', metric: 'dryerTemp', kind: 'MAX', threshold: 160, windowN: 3, priority: 'HIGH', title: '건조기 과열', cooldownMin: 10 },
+  { id: 'conveyor-stall', metric: 'conveyorSpeed', kind: 'MIN', threshold: 15, windowN: 2, priority: 'MID', title: '컨베이어 속도 저하 (걸림 의심)', cooldownMin: 20 },
 ])
 
 const VIOLATES = {

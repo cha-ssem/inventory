@@ -1,7 +1,8 @@
 import { canTransition, createRequestEvent, createTransitionEvent, foldRequests, isOpenStatus, sortRequests } from '../domain/inspection/flow.js'
 import { generateInspectionSample } from './inspectionSample.js'
 
-export const INSPECTION_STORAGE_KEY = 'samkwang-inventory:inspection:v1'
+// v2: 수중 로봇에서 폐기물 처리 설비로 바꾸며 새로 시작 (v1의 예전 데이터는 읽지 않음)
+export const INSPECTION_STORAGE_KEY = 'samkwang-inventory:inspection:v2'
 export const EMPTY_INSPECTION = Object.freeze({ sites: [], machines: [], events: [] })
 
 const SAVE_WARNING = '브라우저에 저장하지 못했습니다. 화면을 닫으면 방금 내용이 사라질 수 있습니다.'
@@ -10,7 +11,7 @@ const REPLACED = Object.freeze({ replaced: true })
 const defaultMakeId = () =>
   globalThis.crypto?.randomUUID?.() ?? `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`
 
-// 현장점검 데이터(현장·로봇·점검 이벤트). 입출고 데이터와 저장 키를 나눠서, 입출고 동기화·복원이 이 데이터를 건드리지 않게 한다.
+// 현장점검 데이터(현장·설비·점검 이벤트). 입출고 데이터와 저장 키를 나눠서, 입출고 동기화·복원이 이 데이터를 건드리지 않게 한다.
 // onLocalChange: 사용자가 바꾼 내용을 알린다 (동기화 채널의 보낼 목록에 쓰임)
 export const createInspectionStore = ({ storage, now = () => new Date().toISOString(), makeId = defaultMakeId, onLocalChange = () => {} }) => {
   let state = storage.load() ?? EMPTY_INSPECTION
@@ -64,7 +65,7 @@ export const createInspectionStore = ({ storage, now = () => new Date().toISOStr
 
   const context = (actor) => ({ now: now(), makeId, actor })
 
-  // 같은 로봇·기준의 자동 요청이 이미 열려 있는지 (저장 직전 최신 상태로 한 번 더 확인)
+  // 같은 설비·기준의 자동 요청이 이미 열려 있는지 (저장 직전 최신 상태로 한 번 더 확인)
   const hasOpenAutoRequest = ({ source, ruleId, machineId }) =>
     source !== undefined && source !== 'MANUAL' && Boolean(ruleId) &&
     [...getRequests().values()].some((r) => r.source !== 'MANUAL' && r.ruleId === ruleId && r.machineId === machineId && isOpenStatus(r.status))

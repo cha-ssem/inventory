@@ -94,16 +94,16 @@ describe('점검 흐름 (createInspectionStore)', () => {
     onLocalChange.mockClear()
     return { store, storage, onLocalChange }
   }
-  const input = { siteId: 'ST-01', machineId: 'RV-01', priority: 'MID', title: '수문 점검' }
+  const input = { siteId: 'ST-01', machineId: 'EQ-01', priority: 'MID', title: '수문 점검' }
 
   it('점검 요청을 등록하면 이벤트를 저장하고 동기화에 그 이벤트만 알린다', () => {
     const { store, onLocalChange } = makeStore()
     const before = store.getState().events.length
-    const result = store.addRequest(input, '김수중')
+    const result = store.addRequest(input, '김설비')
     expect(result.ok).toBe(true)
     expect(store.getState().events).toHaveLength(before + 1)
     expect(onLocalChange).toHaveBeenCalledWith({ events: [result.value] })
-    expect(store.getRequest(result.value.requestId)).toMatchObject({ status: 'REQUESTED', title: '수문 점검', requestedBy: '김수중' })
+    expect(store.getRequest(result.value.requestId)).toMatchObject({ status: 'REQUESTED', title: '수문 점검', requestedBy: '김설비' })
   })
 
   it('잘못된 요청은 저장하지 않는다', () => {
@@ -117,7 +117,7 @@ describe('점검 흐름 (createInspectionStore)', () => {
   it('transition: 배정 → 시작으로 상태를 바꾼다', () => {
     const { store } = makeStore()
     const { requestId } = store.addRequest(input).value
-    expect(store.transition(requestId, 'ASSIGN', { assignee: '이로봇' }, '김수중').ok).toBe(true)
+    expect(store.transition(requestId, 'ASSIGN', { assignee: '이설비' }, '김설비').ok).toBe(true)
     expect(store.transition(requestId, 'START', {}).ok).toBe(true)
     expect(store.getRequest(requestId).status).toBe('IN_PROGRESS')
   })
@@ -134,7 +134,7 @@ describe('점검 흐름 (createInspectionStore)', () => {
     const { requestId } = store.addRequest(input).value
     const before = store.getState()
     expect(store.checkTransition(requestId, 'ASSIGN', { assignee: '' }).ok).toBe(false)
-    expect(store.checkTransition(requestId, 'ASSIGN', { assignee: '이로봇' })).toMatchObject({ ok: true })
+    expect(store.checkTransition(requestId, 'ASSIGN', { assignee: '이설비' })).toMatchObject({ ok: true })
     expect(store.getState()).toBe(before)
   })
 

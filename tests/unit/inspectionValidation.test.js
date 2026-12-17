@@ -2,11 +2,11 @@ import { describe, it, expect } from 'vitest'
 import { isValidEvent, isValidInspectionState, isValidMachine, isValidSite, normalizeInspectionState } from '../../src/domain/inspection/validation.js'
 
 const AT = '2026-10-19T01:00:00.000Z'
-const site = { siteId: 'ST-01', name: '청솔댐 취수탑', sector: 'DAM', region: '경남', contact: '김현장', active: true, createdAt: AT, updatedAt: AT }
-const machine = { machineId: 'RV-01', model: 'V1', name: 'V1 1호기', serial: 'V1-2501', siteId: 'ST-01', active: true, createdAt: AT, updatedAt: AT }
+const site = { siteId: 'ST-01', name: '한빛군 자원순환센터 선별동', sector: 'OPERATION', region: '경남', contact: '김현장', active: true, createdAt: AT, updatedAt: AT }
+const machine = { machineId: 'EQ-01', model: 'SH', name: 'V1 1호기', serial: 'V1-2501', siteId: 'ST-01', active: true, createdAt: AT, updatedAt: AT }
 const request = {
   id: 'E-1', requestId: 'R-1', type: 'REQUEST', at: AT, actor: '김현장',
-  payload: { siteId: 'ST-01', machineId: 'RV-01', source: 'MANUAL', priority: 'MID', title: '정기 점검' },
+  payload: { siteId: 'ST-01', machineId: 'EQ-01', source: 'MANUAL', priority: 'MID', title: '정기 점검' },
 }
 
 describe('isValidSite', () => {
@@ -22,7 +22,7 @@ describe('isValidSite', () => {
 })
 
 describe('isValidMachine', () => {
-  it('올바른 로봇을 받는다', () => expect(isValidMachine(machine)).toBe(true))
+  it('올바른 설비를 받는다', () => expect(isValidMachine(machine)).toBe(true))
   it.each([
     ['ID 형식', { machineId: 'R1' }],
     ['모델', { model: 'V9' }],
@@ -42,7 +42,7 @@ describe('isValidEvent', () => {
     ['담당', { actor: 5 }],
     ['내용', { payload: null }],
   ])('%s가 틀리면 거부한다', (_, change) => expect(isValidEvent({ ...request, ...change })).toBe(false))
-  it('요청 이벤트는 현장·로봇이 있어야 한다', () => {
+  it('요청 이벤트는 현장·설비가 있어야 한다', () => {
     expect(isValidEvent({ ...request, payload: { ...request.payload, machineId: '' } })).toBe(false)
   })
   it.each([

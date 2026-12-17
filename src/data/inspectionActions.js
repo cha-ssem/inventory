@@ -55,9 +55,9 @@ export const revertSkippedCompletion = ({ store, inspection }, requestId, eventI
 }
 
 const MONITOR_ACTOR = '센서 감시'
-const NOT_DEPLOYED = '현장에 배치되지 않았거나, 로봇·현장이 사용 중지되어 점검 요청을 만들 수 없습니다.'
+const NOT_DEPLOYED = '현장에 배치되지 않았거나, 설비·현장이 사용 중지되어 점검 요청을 만들 수 없습니다.'
 
-// 지금 로봇·현장 정보로 바꾼다 (화면을 연 뒤 로봇이 옮겨졌거나 사용 중지된 경우)
+// 지금 설비·현장 정보로 바꾼다 (화면을 연 뒤 설비가 옮겨졌거나 사용 중지된 경우)
 const withLatestMachine = (violations, { machines, sites }) =>
   violations.map((v) => {
     const machine = machines.find((r) => r.machineId === v.machine.machineId)

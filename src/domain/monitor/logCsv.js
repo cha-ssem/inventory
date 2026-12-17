@@ -4,12 +4,12 @@ import { blockedReason } from './deployment.js'
 import { advance, clearAnomaly, createSimulation, injectAnomaly, latest } from './generator.js'
 import { evaluateRule, rulesFor } from './rules.js'
 
-// 로봇이 남긴 센서 로그(CSV: 시각, 로봇, 지표, 값)를 읽고 기준을 넘은 구간을 찾는다
+// 설비가 남긴 센서 로그(CSV: 시각, 설비, 지표, 값)를 읽고 기준을 넘은 구간을 찾는다
 export const LOG_LIMITS = Object.freeze({ maxBytes: 2 * 1024 * 1024, maxRows: 20000, maxErrors: 5 })
 
 const HEADERS = {
   at: ['timestamp', 'time', '시각', '일시'],
-  machineId: ['machineid', 'machine', '로봇'],
+  machineId: ['machineid', 'machine', 'equipment', '설비'],
   metric: ['metric', '지표'],
   value: ['value', '값'],
 }
@@ -58,13 +58,13 @@ const readRow = (cells, columns, models) => {
   const metric = cell('metric')
   const raw = cell('value')
   if (Number.isNaN(time)) return { error: '시각을 읽을 수 없습니다 (예: 2026-10-19 10:00 또는 2026-10-19T01:00:00Z)' }
-  if (!models.has(machineId)) return { error: `등록되지 않은 로봇 ${clipRaw(machineId) || '(빈 값)'}` }
-  if (!MODEL_METRICS[models.get(machineId)].includes(metric)) return { error: `이 로봇에 없는 지표 ${clipRaw(metric) || '(빈 값)'}` }
+  if (!models.has(machineId)) return { error: `등록되지 않은 설비 ${clipRaw(machineId) || '(빈 값)'}` }
+  if (!MODEL_METRICS[models.get(machineId)].includes(metric)) return { error: `이 설비에 없는 지표 ${clipRaw(metric) || '(빈 값)'}` }
   if (!NUMBER.test(raw)) return { error: `숫자가 아닌 값 ${clipRaw(raw)}` }
   return { row: { time, at: new Date(time).toISOString(), machineId, metric, value: Number(raw) } }
 }
 
-// 같은 로봇·지표·시각의 행은 마지막 값 하나만 남긴다 (로그를 두 번 붙여 넣어 거짓 위반이 생기지 않도록)
+// 같은 설비·지표·시각의 행은 마지막 값 하나만 남긴다 (로그를 두 번 붙여 넣어 거짓 위반이 생기지 않도록)
 const dedupe = (rows) => {
   const byKey = new Map()
   rows.forEach((row) => byKey.set(`${row.machineId}|${row.metric}|${row.time}`, row))
@@ -81,7 +81,7 @@ export const parseSensorLog = (text, machines) => {
   }
   const [header = [], ...body] = table
   const columns = findColumns(header)
-  if (!columns) return { ok: false, error: '머리글이 맞지 않습니다. 첫 줄은 timestamp,machineId,metric,value (또는 시각,로봇,지표,값)이어야 합니다.' }
+  if (!columns) return { ok: false, error: '머리글이 맞지 않습니다. 첫 줄은 timestamp,machineId,metric,value (또는 시각,설비,지표,값)이어야 합니다.' }
   if (body.length > LOG_LIMITS.maxRows) return { ok: false, error: `로그는 한 번에 ${LOG_LIMITS.maxRows.toLocaleString()}행까지 올릴 수 있습니다.` }
   const models = new Map(machines.map((r) => [r.machineId, r.model]))
   const parsed = body.map((cells, i) => ({ line: i + 2, ...readRow(cells, columns, models) }))
@@ -139,20 +139,20 @@ const SAMPLE_MINUTES = 120
 const MINUTE_MS = 60_000
 const SAMPLE_SEED = 20261019
 
-// 시연용 로그: 현장 로봇들의 최근 2시간(1분 간격). 소나 로봇은 중간에 신호가 끊기고, 첫 로봇은 끝 무렵 배터리가 급감한다.
+// 시연용 로그: 현장 설비들의 최근 2시간(1분 간격). 선별기는 중간에 송풍 풍량이 떨어졌다 돌아오고, 첫 설비는 끝 무렵 베어링이 과열된다.
 export const buildSampleLog = (machines, now) => {
   let sim = createSimulation(machines, SAMPLE_SEED)
-  // 로봇이 많아도 올릴 수 있는 행 수(maxRows)를 넘지 않게 기간을 줄인다
+  // 설비가 많아도 올릴 수 있는 행 수(maxRows)를 넘지 않게 기간을 줄인다
   const rowsPerMinute = sim.machines.reduce((sum, r) => sum + MODEL_METRICS[r.model].length, 0) || 1
   const minutes = Math.min(SAMPLE_MINUTES, Math.floor(LOG_LIMITS.maxRows / rowsPerMinute))
-  const sonar = sim.machines.find((r) => r.model === 'V2')
-  const first = sim.machines.find((r) => r.model !== 'V2')
+  const sorter = sim.machines.find((r) => r.model === 'IS')
+  const first = sim.machines.find((r) => r.model !== 'IS')
   const endMs = Date.parse(now)
   const rows = []
   for (let minute = 0; minute < minutes; minute += 1) {
-    if (sonar && minute === Math.floor(minutes / 2)) sim = injectAnomaly(sim, sonar.machineId, 'sonarLoss')
-    if (sonar && minute === Math.floor(minutes * 0.625)) sim = clearAnomaly(sim, sonar.machineId)
-    if (first && minute === Math.floor(minutes * 0.83)) sim = injectAnomaly(sim, first.machineId, 'batteryDrain')
+    if (sorter && minute === Math.floor(minutes / 2)) sim = injectAnomaly(sim, sorter.machineId, 'airflowDrop')
+    if (sorter && minute === Math.floor(minutes * 0.625)) sim = clearAnomaly(sim, sorter.machineId)
+    if (first && minute === Math.floor(minutes * 0.83)) sim = injectAnomaly(sim, first.machineId, 'bearingHot')
     sim = advance(sim)
     const at = new Date(endMs - (minutes - 1 - minute) * MINUTE_MS).toISOString()
     sim.machines.forEach(({ machineId }) => {

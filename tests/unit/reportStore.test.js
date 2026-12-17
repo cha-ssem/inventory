@@ -3,7 +3,7 @@ import { createReportStore, isValidReportState, normalizeReportState } from '../
 
 const NOW = '2026-10-19T09:00:00.000Z'
 const snapshot = { stats: { completed: 0, ok: 0, issue: 0, fail: 0, newRequests: 0, open: 0, urgentOpen: 0, partsUsed: 0 }, completed: [], newRequests: [], open: [] }
-const input = { period: 'DAILY', from: '2026-10-19', to: '2026-10-19', siteIds: ['ST-01'], siteNames: ['청솔댐 취수탑'] }
+const input = { period: 'DAILY', from: '2026-10-19', to: '2026-10-19', siteIds: ['ST-01'], siteNames: ['한빛군 자원순환센터 선별동'] }
 
 const memoryStorage = ({ failSave = false } = {}) => {
   let saved = null
@@ -21,11 +21,11 @@ describe('createReportStore', () => {
     const { store, storage } = makeStore()
     const listener = vi.fn()
     store.subscribe(listener)
-    const result = store.create(input, snapshot, '김수중')
+    const result = store.create(input, snapshot, '김설비')
     expect(result).toMatchObject({ ok: true, value: { reportId: 'rp-1', status: 'DRAFT' } })
     expect(storage.peek().reports).toHaveLength(1)
     expect(listener).toHaveBeenCalledTimes(1)
-    expect(store.get('rp-1').author).toBe('김수중')
+    expect(store.get('rp-1').author).toBe('김설비')
   })
 
   it('고치기·확정·수정본 만들기', () => {
@@ -34,7 +34,7 @@ describe('createReportStore', () => {
     expect(store.update('rp-1', { summary: '요약' }).ok).toBe(true)
     expect(store.finalize('rp-1').value.status).toBe('FINALIZED')
     expect(store.update('rp-1', { summary: 'x' }).ok).toBe(false)
-    const revised = store.revise('rp-1', '이로봇')
+    const revised = store.revise('rp-1', '이설비')
     expect(revised.value).toMatchObject({ reportId: 'rp-2', version: 2, supersedes: 'rp-1' })
     expect(store.list().map((r) => r.reportId)).toEqual(['rp-2', 'rp-1'])
   })

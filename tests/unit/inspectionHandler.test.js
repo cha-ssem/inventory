@@ -4,11 +4,11 @@ import { loadAppsScript } from '../support/fakeGoogle.js'
 // 실제 Code.gs·Inspection.gs를 가짜 시트 위에서 실행한다
 const TOKEN = 'servertoken01234567'
 const AT = '2026-10-19T01:00:00.000Z'
-const site = { siteId: 'ST-01', name: '청솔댐 취수탑', sector: 'DAM', region: '경남', contact: '정댐관', active: true, createdAt: AT, updatedAt: AT }
-const machine = { machineId: 'RV-01', model: 'V1', name: 'V1 1호기', serial: 'V1-2501', siteId: null, active: true, createdAt: AT, updatedAt: AT }
+const site = { siteId: 'ST-01', name: '한빛군 자원순환센터 선별동', sector: 'OPERATION', region: '경남', contact: '정운영', active: true, createdAt: AT, updatedAt: AT }
+const machine = { machineId: 'EQ-01', model: 'SH', name: 'V1 1호기', serial: 'V1-2501', siteId: null, active: true, createdAt: AT, updatedAt: AT }
 const event = (id, type = 'REQUEST') => ({
-  id, requestId: 'R-1', type, at: AT, actor: '김수중',
-  payload: type === 'REQUEST' ? { siteId: 'ST-01', machineId: 'RV-01', source: 'MANUAL', priority: 'MID', title: '정기 점검' } : {},
+  id, requestId: 'R-1', type, at: AT, actor: '김설비',
+  payload: type === 'REQUEST' ? { siteId: 'ST-01', machineId: 'EQ-01', source: 'MANUAL', priority: 'MID', title: '정기 점검' } : {},
 })
 
 const setup = () => {
@@ -18,7 +18,7 @@ const setup = () => {
 }
 
 describe('inspPush / inspPull', () => {
-  it('올린 현장·로봇·이벤트를 그대로 다시 받는다', () => {
+  it('올린 현장·설비·이벤트를 그대로 다시 받는다', () => {
     const { post } = setup()
     const pushed = post('inspPush', { sites: [site], machines: [machine], events: [event('E-1'), event('E-2', 'START')] })
     expect(pushed).toMatchObject({ ok: true, acceptedIds: ['E-1', 'E-2'], duplicateIds: [], rejected: [], total: 2 })

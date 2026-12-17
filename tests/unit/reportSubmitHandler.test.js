@@ -5,10 +5,10 @@ import { loadAppsScript } from '../support/fakeGoogle.js'
 const TOKEN = 'servertoken01234567'
 const report = {
   reportId: 'rp-1', version: 1, title: '일간 점검 보고서 (2026-10-19)', period: 'DAILY', from: '2026-10-19', to: '2026-10-19',
-  siteNames: ['청솔댐 취수탑'], author: '김수중', aiUsed: false, finalizedAt: '2026-10-19T01:00:00.000Z',
+  siteNames: ['한빛군 자원순환센터 선별동'], author: '김설비', aiUsed: false, finalizedAt: '2026-10-19T01:00:00.000Z',
   body: { summary: '점검 1건 완료', findings: '특이 사항 없음', actions: '조치 사항 없음', nextPlan: '남은 점검 요청 없음' },
   stats: { completed: 1, ok: 1, issue: 0, fail: 0, newRequests: 1, open: 0, urgentOpen: 0, partsUsed: 0 },
-  completed: [{ siteName: '청솔댐 취수탑', machineName: 'V1', title: '정기 점검', result: 'OK', findings: '이상 없음', actions: '', usedParts: [] }],
+  completed: [{ siteName: '한빛군 자원순환센터 선별동', machineName: '파쇄기 1호기', title: '정기 점검', result: 'OK', findings: '이상 없음', actions: '', usedParts: [] }],
   open: [],
 }
 
@@ -30,7 +30,7 @@ describe('submitReport 요청', () => {
     const [mail] = gas.mails
     expect(mail.to).toBe('owner@example.com')
     expect(mail.subject).toBe('[점검 보고서] 일간 점검 보고서 (2026-10-19) v1')
-    expect(mail.htmlBody).toContain('청솔댐 취수탑')
+    expect(mail.htmlBody).toContain('한빛군 자원순환센터 선별동')
     expect(mail.attachments[0]).toMatchObject({ type: 'application/pdf', name: '일간 점검 보고서 (2026-10-19) v1.pdf' })
   })
 

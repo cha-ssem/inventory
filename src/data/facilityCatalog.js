@@ -1,51 +1,51 @@
-// 수중 점검 로봇 시연용 가상 데이터. 현장·발주처 이름은 실제가 아니다.
+// 폐기물 처리 설비 시연용 가상 데이터. 시설·지자체·업체·사람 이름은 실제가 아니다.
 
 export const SAMPLE_SITES = [
-  { siteId: 'ST-01', name: '청솔댐 취수탑', sector: 'DAM', region: '경남 밀양', contact: '정댐관' },
-  { siteId: 'ST-02', name: '청솔댐 여수로 수문', sector: 'DAM', region: '경남 밀양', contact: '정댐관' },
-  { siteId: 'ST-03', name: '남해항 2부두 안벽', sector: 'PORT', region: '부산 강서', contact: '한항만' },
-  { siteId: 'ST-04', name: '남해항 방파제', sector: 'PORT', region: '부산 강서', contact: '한항만' },
-  { siteId: 'ST-05', name: '해오름 원전 사용후연료 저장조', sector: 'NUCLEAR', region: '울산 울주', contact: '오안전' },
-  { siteId: 'ST-06', name: '동진조선 3도크 선체', sector: 'SHIPYARD', region: '경남 거제', contact: '박선체' },
-  { siteId: 'ST-07', name: '가람대교 교각 P7', sector: 'BRIDGE', region: '부산 사하', contact: '이교량' },
-  { siteId: 'ST-08', name: '푸른강 하굿둑 보', sector: 'RIVER', region: '부산 사하', contact: '최하천' },
+  { siteId: 'ST-01', name: '한빛군 자원순환센터 선별동', sector: 'OPERATION', region: '경북 북부', contact: '정운영' },
+  { siteId: 'ST-02', name: '한빛군 자원순환센터 건조동', sector: 'OPERATION', region: '경북 북부', contact: '정운영' },
+  { siteId: 'ST-03', name: '새솔시 생활폐기물 선별장', sector: 'OPERATION', region: '경기 남부', contact: '한선별' },
+  { siteId: 'ST-04', name: '바름시 재활용선별센터', sector: 'OPERATION', region: '충남 서부', contact: '오재활' },
+  { siteId: 'ST-05', name: '누리 SRF 생산시설', sector: 'SRF', region: '경기 북부', contact: '박연료' },
+  { siteId: 'ST-06', name: '가온리 방치폐기물 처리현장', sector: 'CLEANUP', region: '경북 남부', contact: '이처리' },
+  { siteId: 'ST-07', name: '다온환경 파쇄선별 라인', sector: 'DELIVERY', region: '전남 동부', contact: '최납품' },
+  { siteId: 'ST-08', name: '한결시 매립장 선별현장', sector: 'CLEANUP', region: '충북 중부', contact: '강매립' },
 ]
 
-// siteId가 null이면 본사에서 정비 중
+// siteId가 null이면 본사 공장에서 정비 중
 export const SAMPLE_MACHINES = [
-  { machineId: 'RV-01', model: 'V1', name: 'V1 영상 1호기', serial: 'V1-2501', siteId: 'ST-01' },
-  { machineId: 'RV-02', model: 'V1', name: 'V1 영상 2호기', serial: 'V1-2502', siteId: 'ST-07' },
-  { machineId: 'RV-03', model: 'V2', name: 'V2 소나 1호기', serial: 'V2-2501', siteId: 'ST-03' },
-  { machineId: 'RV-04', model: 'V3', name: 'V3 청소 1호기', serial: 'V3-2501', siteId: 'ST-05' },
-  { machineId: 'RV-05', model: 'V3', name: 'V3 청소 2호기', serial: 'V3-2502', siteId: 'ST-06' },
-  { machineId: 'RV-06', model: 'V4', name: 'V4 로봇팔 1호기', serial: 'V4-2501', siteId: null },
+  { machineId: 'EQ-01', model: 'SH', name: '파쇄기 1호기', serial: 'SH-2401', siteId: 'ST-01' },
+  { machineId: 'EQ-02', model: 'IS', name: '선별기 1호기', serial: 'IS-2401', siteId: 'ST-01' },
+  { machineId: 'EQ-03', model: 'IS', name: '선별기 2호기', serial: 'IS-2402', siteId: 'ST-03' },
+  { machineId: 'EQ-04', model: 'DR', name: '건조기 1호기', serial: 'DR-2401', siteId: 'ST-02' },
+  { machineId: 'EQ-05', model: 'MS', name: '자력 선별기 1호기', serial: 'MS-2401', siteId: 'ST-05' },
+  { machineId: 'EQ-06', model: 'SH', name: '파쇄기 2호기', serial: 'SH-2402', siteId: null },
 ]
 
-// 기존 입출고 데이터에 더하는 로봇 부품 (YP-RV: 모듈, YP-SP: 소모품). 화면에서 이 접두어로 로봇 부품을 구별한다.
-export const MACHINE_PART_PREFIX = 'YP-'
+// 기존 입출고 데이터에 더하는 설비 부품 (RC-EQ: 주요 부품, RC-SP: 소모품). 화면에서 이 접두어로 설비 부품을 구별한다.
+export const MACHINE_PART_PREFIX = 'RC-'
 
 export const MACHINE_PARTS = [
-  { partNo: 'YP-RV-001', name: '추진기 모듈', spec: '수평 4기통용', unit: 'EA', safetyStock: 4, location: 'Y-01-01' },
-  { partNo: 'YP-RV-002', name: 'LED 조명 모듈', spec: '3000lm 방수', unit: 'EA', safetyStock: 4, location: 'Y-01-02' },
-  { partNo: 'YP-RV-003', name: '전방 카메라 모듈', spec: 'FHD 저조도', unit: 'EA', safetyStock: 2, location: 'Y-01-03' },
-  { partNo: 'YP-RV-004', name: '어안 카메라 모듈', spec: '180도', unit: 'EA', safetyStock: 2, location: 'Y-01-04' },
-  { partNo: 'YP-RV-005', name: '소나 헤드', spec: '멀티빔', unit: 'EA', safetyStock: 1, location: 'Y-02-01' },
-  { partNo: 'YP-RV-006', name: '초음파 거리 센서', spec: '360도 8채널', unit: 'EA', safetyStock: 2, location: 'Y-02-02' },
-  { partNo: 'YP-RV-007', name: '흡입 펌프', spec: 'V3 청소용', unit: 'EA', safetyStock: 1, location: 'Y-02-03' },
-  { partNo: 'YP-RV-008', name: '로봇팔 관절 감속기', spec: '6축용', unit: 'EA', safetyStock: 2, location: 'Y-02-04' },
-  { partNo: 'YP-RV-009', name: '배터리팩', spec: '24V 40Ah', unit: 'EA', safetyStock: 3, location: 'Y-03-01' },
-  { partNo: 'YP-SP-001', name: '방수 실링 키트', spec: '하우징용', unit: 'SET', safetyStock: 10, location: 'Y-04-01' },
-  { partNo: 'YP-SP-002', name: 'O-링 세트', spec: 'NBR 20종', unit: 'SET', safetyStock: 10, location: 'Y-04-02' },
-  { partNo: 'YP-SP-003', name: '흡입 호스', spec: '2m 내마모', unit: 'EA', safetyStock: 4, location: 'Y-04-03' },
-  { partNo: 'YP-SP-004', name: '테더 케이블', spec: '100m 중성부력', unit: 'EA', safetyStock: 1, location: 'Y-04-04' },
+  { partNo: 'RC-EQ-001', name: '파쇄 칼날 세트', spec: '다축 파쇄기용', unit: 'SET', safetyStock: 4, location: 'E-01-01' },
+  { partNo: 'RC-EQ-002', name: '선별 스크린(타공망)', spec: '50mm 타공', unit: 'EA', safetyStock: 4, location: 'E-01-02' },
+  { partNo: 'RC-EQ-003', name: '베어링 유닛', spec: '회전축용', unit: 'EA', safetyStock: 6, location: 'E-01-03' },
+  { partNo: 'RC-EQ-004', name: '구동 체인', spec: 'RS100', unit: 'EA', safetyStock: 2, location: 'E-01-04' },
+  { partNo: 'RC-EQ-005', name: '블로워 임펠러', spec: '송풍기용', unit: 'EA', safetyStock: 1, location: 'E-02-01' },
+  { partNo: 'RC-EQ-006', name: '유압 호스', spec: '고압 1m', unit: 'EA', safetyStock: 4, location: 'E-02-02' },
+  { partNo: 'RC-EQ-007', name: '컨베이어 벨트', spec: '폭 1200mm', unit: 'EA', safetyStock: 1, location: 'E-02-03' },
+  { partNo: 'RC-EQ-008', name: '마그넷 모듈', spec: '자력 선별기용', unit: 'EA', safetyStock: 1, location: 'E-02-04' },
+  { partNo: 'RC-EQ-009', name: '건조기 히터', spec: '저온 건조기용', unit: 'EA', safetyStock: 2, location: 'E-03-01' },
+  { partNo: 'RC-SP-001', name: '그리스 카트리지', spec: 'EP2 400g', unit: 'EA', safetyStock: 20, location: 'E-04-01' },
+  { partNo: 'RC-SP-002', name: 'V벨트 세트', spec: 'B형', unit: 'SET', safetyStock: 6, location: 'E-04-02' },
+  { partNo: 'RC-SP-003', name: '타격 해머 팁', spec: '선별기용', unit: 'SET', safetyStock: 4, location: 'E-04-03' },
+  { partNo: 'RC-SP-004', name: '집진 필터 백', spec: '폴리에스터', unit: 'EA', safetyStock: 10, location: 'E-04-04' },
 ]
 
 // 모델별로 점검 때 자주 쓰는 부품 (점검 완료 화면의 추천 목록)
 export const MODEL_PARTS = Object.freeze({
-  V1: ['YP-SP-001', 'YP-SP-002', 'YP-RV-002', 'YP-RV-003', 'YP-RV-004', 'YP-RV-001', 'YP-RV-009'],
-  V2: ['YP-SP-001', 'YP-SP-002', 'YP-RV-005', 'YP-RV-001', 'YP-RV-009'],
-  V3: ['YP-SP-001', 'YP-SP-002', 'YP-SP-003', 'YP-RV-007', 'YP-RV-006', 'YP-RV-001', 'YP-RV-009'],
-  V4: ['YP-SP-001', 'YP-SP-002', 'YP-RV-008', 'YP-RV-001', 'YP-RV-009'],
+  SH: ['RC-SP-001', 'RC-EQ-001', 'RC-EQ-003', 'RC-EQ-004', 'RC-EQ-006', 'RC-SP-002'],
+  IS: ['RC-SP-001', 'RC-SP-003', 'RC-EQ-002', 'RC-EQ-003', 'RC-EQ-005', 'RC-SP-002'],
+  DR: ['RC-SP-001', 'RC-EQ-009', 'RC-EQ-005', 'RC-SP-004', 'RC-EQ-003'],
+  MS: ['RC-SP-001', 'RC-EQ-008', 'RC-EQ-007', 'RC-EQ-003', 'RC-SP-002'],
 })
 
-export const SAMPLE_INSPECTORS = ['김수중', '이로봇', '박점검', '최현장']
+export const SAMPLE_INSPECTORS = ['김설비', '이정비', '박점검', '최현장']
