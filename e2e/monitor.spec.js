@@ -38,6 +38,17 @@ test.describe('센서 모니터링', () => {
     await expect(panel).toContainText('V벨트 세트')
   })
 
+  test('샘플에 열려 있는 요청과 같은 이상(건조기 과열)은 새 요청 대신 재발생으로 쌓인다', async ({ page }) => {
+    await loadInspectionSample(page)
+    await page.goto('/#/monitor')
+    const card = page.locator('[data-machine-id="EQ-04"]')
+    await card.getByLabel('넣을 이상').selectOption('dryerOverheat')
+    await card.getByRole('button', { name: '이상 넣기' }).click()
+    await expect(page.getByTestId('alert-feed')).toContainText('재발생')
+    await page.goto('/#/inspection?id=RC-R-009')
+    await expect(page.locator('.detail-list')).toContainText('재발생 1회')
+  })
+
   test('자동 생성을 끄면 이상이 보여도 요청을 만들지 않는다', async ({ page }) => {
     await loadInspectionSample(page)
     await page.goto('/#/monitor')

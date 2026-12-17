@@ -42,6 +42,7 @@ describe('validateIncomingSite / Machine / Event', () => {
     ['이벤트 내용 형식', () => gs.validateIncomingEvent({ ...event, payload: 'text' })],
     ['요청 필요 부품 수량', () => gs.validateIncomingEvent({ ...event, payload: { ...event.payload, requestedParts: [{ partNo: 'RC-EQ-001', qty: 0 }] } })],
     ['요청 필요 부품 형식', () => gs.validateIncomingEvent({ ...event, payload: { ...event.payload, requestedParts: 'RC-EQ-001' } })],
+    ['요청 필요 부품 종류 수', () => gs.validateIncomingEvent({ ...event, payload: { ...event.payload, requestedParts: Array.from({ length: 21 }, (_, i) => ({ partNo: `RC-X-${i}`, qty: 1 })) } })],
     ['이벤트 내용 크기', () => gs.validateIncomingEvent({ ...event, payload: { ...event.payload, detail: '가'.repeat(4001) } })],
     ['요청 내용', () => gs.validateIncomingEvent({ ...event, payload: { ...event.payload, title: '' } })],
     ['이벤트 일시 형식(ISO 아님)', () => gs.validateIncomingEvent({ ...event, at: '2026' })],

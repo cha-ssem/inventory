@@ -12,7 +12,7 @@ var INSP_SCHEMA = 2
 var INSP_SECTORS = { OPERATION: true, SRF: true, CLEANUP: true, DELIVERY: true }
 var INSP_MODELS = { SH: true, IS: true, DR: true, MS: true }
 var INSP_EVENT_TYPES = { REQUEST: true, ASSIGN: true, START: true, COMPLETE: true, CANCEL: true, RECUR: true }
-var INSP_LIMITS = { maxId: 64, maxName: 50, maxText: 100, maxPayload: 4000 }
+var INSP_LIMITS = { maxId: 64, maxName: 50, maxText: 100, maxPayload: 4000, maxParts: 20 } // maxParts: src/domain/inspection/constants.js의 maxUsedParts와 같게
 var SITE_ID = /^ST-\d{2,4}$/
 var MACHINE_ID = /^EQ-\d{2,4}$/
 var EVENT_ID = /^[A-Za-z0-9][A-Za-z0-9_-]*$/
@@ -61,9 +61,9 @@ function isPartLine(u) {
   return Boolean(u && typeof u.partNo === 'string' && u.partNo && isPositiveInteger(u.qty))
 }
 
-// 요청의 필요 부품(부품 출고 요청)은 없어도 된다 (src/domain/inspection/validation.js와 같은 규칙)
+// 요청의 필요 부품(부품 출고 요청)은 없어도 된다. 받을 때(쓰기) 엄격하게 막고, 앱은 읽을 때 맞는 줄만 쓴다
 function isOptionalPartList(list) {
-  return list === undefined || (Array.isArray(list) && list.every(isPartLine))
+  return list === undefined || (Array.isArray(list) && list.length <= INSP_LIMITS.maxParts && list.every(isPartLine))
 }
 
 function isPositiveInteger(v) {

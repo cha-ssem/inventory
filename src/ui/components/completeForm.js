@@ -1,6 +1,7 @@
 import { completeInspection } from '../../data/inspectionActions.js'
 import { MODEL_PARTS } from '../../data/facilityCatalog.js'
 import { INSPECTION_LIMITS, RESULTS } from '../../domain/inspection/constants.js'
+import { presetUsedParts } from '../../domain/inspection/partRequest.js'
 import { formatNumber, html, qs, qsa } from '../dom.js'
 import { option } from '../inspectionFormat.js'
 import { actorField, formButtons, openFormModal } from './inspectionForms.js'
@@ -30,13 +31,10 @@ const readUsedParts = (form) => {
     .filter((u) => u.partNo)
 }
 
-// 부품 출고 요청 중 지금 고를 수 있는(사용 중인) 부품만 미리 채운다
-const presetRows = (choices, requestedParts = []) =>
-  requestedParts.filter((p) => choices.some((c) => c.partNo === p.partNo)).slice(0, INSPECTION_LIMITS.maxUsedParts)
-
 export const openCompleteForm = ({ store, inspection, request, machine, onDone }) => {
   const choices = partChoices(store, machine?.model)
-  const presets = presetRows(choices, request.requestedParts)
+  // 부품 출고 요청 중 지금 고를 수 있는 부품을 미리 채운다 (같은 품번은 합침)
+  const presets = presetUsedParts(request.requestedParts, choices.map((c) => c.partNo))
   openFormModal({
     title: '점검 완료',
     content: html`<p class="confirm-message">${request.title}</p>
@@ -54,6 +52,7 @@ export const openCompleteForm = ({ store, inspection, request, machine, onDone }
       </div>
       <fieldset class="used-parts">
         <legend>사용 부품 <span class="muted">(완료하면 재고에서 출고됩니다)</span></legend>
+        ${presets.length > 0 ? html`<p class="muted" data-testid="preset-hint">부품 출고 요청으로 미리 채웠습니다. 쓰지 않은 부품은 ✕로 빼세요.</p>` : ''}
         <div class="used-part-list">${presets.map((p) => partRow(choices, p))}</div>
         <button type="button" class="btn btn-sm" data-add-part>+ 부품 추가</button>
       </fieldset>

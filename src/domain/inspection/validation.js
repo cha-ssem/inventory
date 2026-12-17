@@ -31,13 +31,12 @@ export const isValidMachine = (r) =>
   isDateString(r.updatedAt)
 
 const isUsedPart = (u) => Boolean(u) && isNonEmptyString(u.partNo) && Number.isInteger(u.qty) && u.qty > 0
-// 요청의 필요 부품(부품 출고 요청)은 없어도 되고, 있으면 사용 부품과 같은 형식
-const isOptionalPartList = (list) => list === undefined || (Array.isArray(list) && list.every(isUsedPart))
 
-// 종류별로 화면이 쓰는 항목이 있는지 본다 (apps-script/InspectionLogic.gs의 PAYLOAD_CHECKS와 같은 규칙)
+// 종류별로 화면이 쓰는 항목이 있는지 본다 (apps-script/InspectionLogic.gs의 PAYLOAD_CHECKS와 같은 규칙).
+// 단, 요청의 부품 출고 요청(requestedParts)은 선택 항목이라 여기서 보지 않는다: 형식이 틀려도 요청 전체를 버리지 않고,
+// 화면이 partRequest.js의 safeRequestedParts로 맞는 줄만 쓴다. 쓰기(서버 받기)는 Apps Script가 엄격하게 막는다.
 const PAYLOAD_CHECKS = {
-  [EVENT_TYPES.REQUEST]: (p) =>
-    isNonEmptyString(p.siteId) && isNonEmptyString(p.machineId) && isNonEmptyString(p.title) && isOptionalPartList(p.requestedParts),
+  [EVENT_TYPES.REQUEST]: (p) => isNonEmptyString(p.siteId) && isNonEmptyString(p.machineId) && isNonEmptyString(p.title),
   [EVENT_TYPES.ASSIGN]: (p) => typeof p.assignee === 'string',
   [EVENT_TYPES.START]: () => true,
   [EVENT_TYPES.COMPLETE]: (p) => typeof p.result === 'string' && Array.isArray(p.usedParts) && p.usedParts.every(isUsedPart),

@@ -41,7 +41,7 @@ const makeEvent = (requestId, type, payload, { now, makeId, actor = '' }, at = n
 })
 
 const isPayloadTooLarge = (payload) => JSON.stringify(payload).length > INSPECTION_LIMITS.maxPayload
-const PAYLOAD_TOO_LARGE = '입력한 내용이 너무 깁니다. 점검·조치 내용을 줄여 주세요.'
+const PAYLOAD_TOO_LARGE = '입력한 내용이 너무 깁니다. 설명·점검·조치 내용이나 부품 목록을 줄여 주세요.'
 
 // 기기마다 시계가 달라도 같은 요청의 이벤트 순서가 뒤바뀌지 않도록, 마지막 이벤트보다 늦은 시각으로 찍는다
 const nextEventTime = (request, now) => {
