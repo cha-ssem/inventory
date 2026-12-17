@@ -307,3 +307,30 @@
     padding-right: 0.45rem;
   }
 }
+
+/* 보고서 목록 필터 */
+.report-filters .date-range {
+  border: 0;
+  padding: 0;
+  margin: 0;
+  min-width: 0;
+}
+.report-filters .date-range legend {
+  padding: 0;
+  font-weight: 600;
+  margin-bottom: 0.35rem;
+}
+.date-range-inputs {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+}
+.date-range-inputs .input {
+  width: 9.5rem;
+}
+.report-filters .filter-reset {
+  min-width: 0;
+}
+.report-count {
+  margin: 0 0 0.5rem;
+}

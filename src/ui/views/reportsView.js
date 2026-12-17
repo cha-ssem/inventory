@@ -6,6 +6,8 @@ import { buildReportSnapshot, DEFAULT_HOURS_PER_DAY } from '../../data/reportSna
 import { html, qs, qsa, setHtml } from '../dom.js'
 import { actorField, formButtons, openFormModal } from '../components/inspectionForms.js'
 import { reportStatusBadge } from '../components/reportSheet.js'
+import { fillSiteOptions, readReportFilters, reportFiltersForm } from '../components/reportFilters.js'
+import { filterReports, hasReportFilters } from '../../domain/report/listFilter.js'
 import { option, sectionBanner } from '../inspectionFormat.js'
 
 const KIND_SHORT = Object.freeze({ INSPECTION: '점검', OPERATION: '위탁운영' })
@@ -14,9 +16,12 @@ const kindBadge = (report) => {
   return html`<span class="badge badge-kind-${kind}">${KIND_SHORT[kind]}</span>`
 }
 
+const NO_REPORTS = html`<div class="empty">아직 만든 보고서가 없습니다. [새 보고서]를 눌러 보세요.</div>`
+const NO_MATCH = html`<div class="empty">조건에 맞는 보고서가 없습니다. [필터 지우기]를 눌러 보세요.</div>`
+
 const reportTable = (reports) =>
   reports.length === 0
-    ? html`<div class="empty">아직 만든 보고서가 없습니다. [새 보고서]를 눌러 보세요.</div>`
+    ? NO_MATCH
     : html`<div class="table-wrap">
         <table class="report-list-table">
           <thead><tr><th>종류</th><th>보고서</th><th>현장·시설</th><th>상태</th><th class="num">버전</th><th>고친 일시</th></tr></thead>
@@ -132,18 +137,36 @@ export const renderReports = (container, { reports, inspection, ledger, navigate
         <div class="actions"><button type="button" class="btn btn-primary" data-action="new">새 보고서</button></div>
       </div>
       <p class="muted">점검 보고서(일간·주간·월간 점검 기록)나 월간 위탁운영 보고서(시설 한 곳의 물량·가동·정비)를 만들고, 확정한 뒤 PDF로 저장합니다. 구글 시트에 연결하면 확정·제출한 보고서는 다른 기기에서도 보입니다(초안은 이 기기에만).</p>
-      <section class="panel"><div class="table-area"></div></section>`,
+      <section class="panel">${reportFiltersForm()}<p class="muted report-count"></p><div class="table-area"></div></section>`,
   )
   const newButton = qs(container, '[data-action="new"]')
+  const filterForm = qs(container, 'form.report-filters')
+
+  const drawTable = () => {
+    const all = reports.list()
+    const filters = readReportFilters(filterForm)
+    const shown = filterReports(all, filters)
+    filterForm.hidden = all.length === 0
+    qs(container, '.report-count').textContent = all.length === 0 ? '' : hasReportFilters(filters) ? `${all.length}건 중 ${shown.length}건` : `${all.length}건`
+    setHtml(qs(container, '.table-area'), all.length === 0 ? NO_REPORTS : reportTable(shown))
+  }
 
   const draw = () => {
     const hasSites = inspection.getState().sites.length > 0
     newButton.disabled = !hasSites
     newButton.title = hasSites ? '' : '먼저 설정에서 현장점검 샘플을 불러오세요.'
-    setHtml(qs(container, '.table-area'), reportTable(reports.list()))
+    fillSiteOptions(filterForm, reports.list())
+    drawTable()
   }
 
+  filterForm.addEventListener('input', drawTable)
+  filterForm.addEventListener('change', drawTable)
   container.addEventListener('click', (event) => {
+    if (event.target.closest('[data-action="clear-filters"]')) {
+      filterForm.reset()
+      fillSiteOptions(filterForm, reports.list())
+      return drawTable()
+    }
     if (event.target.closest('[data-action="new"]')) openNewReportForm({ reports, inspection, ledger, navigate })
     const row = event.target.closest('tr[data-report-id]')
     if (row && !event.target.closest('a')) navigate(`/report?id=${encodeURIComponent(row.dataset.reportId)}`)
