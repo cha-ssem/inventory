@@ -21,8 +21,13 @@ describe('periodRange', () => {
     expect(periodRange('WEEKLY', '2026-10-18')).toEqual({ from: '2026-10-12', to: '2026-10-18' })
   })
 
+  it('월간은 그날이 들어 있는 달의 1일~말일', () => {
+    expect(periodRange('MONTHLY', '2026-10-15')).toEqual({ from: '2026-10-01', to: '2026-10-31' })
+    expect(periodRange('MONTHLY', '2026-02')).toEqual({ from: '2026-02-01', to: '2026-02-28' })
+  })
+
   it('알 수 없는 기간이나 날짜는 null', () => {
-    expect(periodRange('MONTHLY', '2026-10-15')).toBe(null)
+    expect(periodRange('YEARLY', '2026-10-15')).toBe(null)
     expect(periodRange('DAILY', '10/15')).toBe(null)
   })
 })

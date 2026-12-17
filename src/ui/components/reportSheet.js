@@ -1,7 +1,8 @@
 import { formatDateTime } from '../../domain/dates.js'
 import { PRIORITIES, RESULTS, STATUSES } from '../../domain/inspection/constants.js'
-import { REPORT_PERIODS, REPORT_SECTIONS, REPORT_STATUSES } from '../../domain/report/report.js'
+import { REPORT_PERIODS, REPORT_STATUSES, reportKindOf, sectionLabels } from '../../domain/report/report.js'
 import { formatNumber, html } from '../dom.js'
+import { breakdownSection, operationStats, uptimeSection, volumesSection } from './reportOperationSheet.js'
 
 export const reportStatusBadge = (status) => html`<span class="badge badge-rp-${status}">${REPORT_STATUSES[status]}</span>`
 
@@ -56,33 +57,48 @@ const openTable = (items) =>
         </tbody>
       </table>`
 
-const section = (key, text) => html`<section class="rs-section" data-section="${key}">
-  <h3>${REPORT_SECTIONS[key]}</h3>
+const section = (labels, key, text) => html`<section class="rs-section" data-section="${key}">
+  <h3>${labels[key]}</h3>
   <p class="rs-text">${text || '-'}</p>
 </section>`
 
+const inspectionContent = ({ stats, completed, open }, body, labels) => html`<div class="rs-stats">
+      ${statCell('완료', stats.completed)}${statCell('이상 없음', stats.ok)}${statCell('조치 필요', stats.issue)}${statCell('점검 불가', stats.fail)}
+      ${statCell('새 요청', stats.newRequests)}${statCell('남은 요청', stats.open)}${statCell('긴급', stats.urgentOpen)}${statCell('사용 부품', stats.partsUsed)}
+    </div>
+    ${section(labels, 'summary', body.summary)}
+    <section class="rs-section"><h3>완료한 점검</h3>${completedTable(completed)}</section>
+    ${section(labels, 'findings', body.findings)} ${section(labels, 'actions', body.actions)}
+    <section class="rs-section"><h3>남은 점검 요청 (기간 끝 기준)</h3>${openTable(open)}</section>
+    ${section(labels, 'nextPlan', body.nextPlan)}`
+
+// 위탁운영 보고서: 숫자 → 운영 개요 → 물량 표 → 물량 분석 → 가동 → 정비 이력 → 남은 요청 → 다음 달 계획
+const operationContent = ({ completed, open, operation }, body, labels) => html`${operationStats(operation)}
+    ${section(labels, 'summary', body.summary)}
+    ${volumesSection(operation)} ${breakdownSection(operation)}
+    ${section(labels, 'findings', body.findings)}
+    ${uptimeSection(operation)}
+    <section class="rs-section"><h3>고장·정비 이력 (그달 완료한 점검)</h3>${completedTable(completed)}</section>
+    ${section(labels, 'actions', body.actions)}
+    <section class="rs-section"><h3>남은 점검 요청 (월말 기준)</h3>${openTable(open)}</section>
+    ${section(labels, 'nextPlan', body.nextPlan)}`
+
 // A4 한 장(넘치면 여러 장)으로 인쇄되는 보고서. body를 따로 받는 것은 편집 중인 문장을 저장 전에 미리 보기 위해서다.
 export const reportSheet = (report, body = report.body) => {
-  const { stats, completed, open } = report.snapshot
+  const kind = reportKindOf(report)
+  const labels = sectionLabels(kind)
+  const isOperation = kind === 'OPERATION' && Boolean(report.snapshot.operation)
   const status = statusText(report)
   return html`<article class="report-sheet" data-testid="report-sheet">
     <header class="rs-head">
       <h2>${report.title}</h2>
       <dl class="rs-meta">
         <div><dt>기간</dt><dd>${REPORT_PERIODS[report.period]} ${report.from === report.to ? report.from : `${report.from} ~ ${report.to}`}</dd></div>
-        <div><dt>현장</dt><dd>${report.siteNames.join(', ') || report.siteIds.join(', ')}</dd></div>
+        <div><dt>${isOperation ? '시설' : '현장'}</dt><dd>${report.siteNames.join(', ') || report.siteIds.join(', ')}</dd></div>
         <div><dt>작성</dt><dd>${report.author || '-'} · 버전 ${report.version}${report.aiUsed ? ' · AI 초안 사용' : ''}</dd></div>
         <div><dt>상태</dt><dd>${status}</dd></div>
       </dl>
     </header>
-    <div class="rs-stats">
-      ${statCell('완료', stats.completed)}${statCell('이상 없음', stats.ok)}${statCell('조치 필요', stats.issue)}${statCell('점검 불가', stats.fail)}
-      ${statCell('새 요청', stats.newRequests)}${statCell('남은 요청', stats.open)}${statCell('긴급', stats.urgentOpen)}${statCell('사용 부품', stats.partsUsed)}
-    </div>
-    ${section('summary', body.summary)}
-    <section class="rs-section"><h3>완료한 점검</h3>${completedTable(completed)}</section>
-    ${section('findings', body.findings)} ${section('actions', body.actions)}
-    <section class="rs-section"><h3>남은 점검 요청 (기간 끝 기준)</h3>${openTable(open)}</section>
-    ${section('nextPlan', body.nextPlan)}
+    ${isOperation ? operationContent(report.snapshot, body, labels) : inspectionContent(report.snapshot, body, labels)}
   </article>`
 }

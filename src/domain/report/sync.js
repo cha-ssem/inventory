@@ -1,4 +1,4 @@
-import { REPORT_PERIODS, REPORT_SECTIONS } from './report.js'
+import { REPORT_KINDS, REPORT_PERIODS, REPORT_SECTIONS } from './report.js'
 
 // 기기끼리 주고받는 보고서는 확정·제출본만이다. 확정본은 내용이 고정이라 두 기기가 다르게 고칠 일이 없고,
 // 바뀌는 것은 제출 상태(제출·메일 다시 보내기)뿐이라 "더 나아간 쪽"을 남기면 된다.
@@ -25,6 +25,35 @@ const isValidSnapshot = (snapshot) =>
   isObjectList(snapshot.open) &&
   isObjectList(snapshot.newRequests ?? [])
 
+const isRate = (value) => value === null || Number.isFinite(value)
+const VOLUME_KEYS = ['inKg', 'processedKg', 'outKg', 'recoveryKg', 'residueKg', 'stockStartKg', 'stockEndKg', 'productionKg']
+const UPTIME_KEYS = ['operatingDays', 'hoursPerDay', 'plannedHours', 'downHours']
+const isKgTable = (value) => isObject(value) && Object.values(value).every(Number.isFinite)
+
+// 위탁운영 보고서의 물량·가동 숫자 (화면이 그대로 그리는 모양)
+const isValidOperation = (op) =>
+  isObject(op) &&
+  typeof op.month === 'string' &&
+  isObject(op.volumes) &&
+  VOLUME_KEYS.every((k) => Number.isFinite(op.volumes[k])) &&
+  ['recoveryRate', 'residueRate', 'reductionRate'].every((k) => isRate(op.volumes[k])) &&
+  isKgTable(op.volumes.byProduct) &&
+  isKgTable(op.volumes.byWasteType) &&
+  isObject(op.previous) &&
+  ['inKg', 'outKg'].every((k) => Number.isFinite(op.previous[k])) &&
+  isObject(op.uptime) &&
+  UPTIME_KEYS.every((k) => Number.isFinite(op.uptime[k])) &&
+  isRate(op.uptime.rate) &&
+  isObjectList(op.uptime.stops) &&
+  op.uptime.stops.every((s) => Number.isFinite(s.hours))
+
+// 종류가 없으면 점검 보고서 (예전 보고서). 위탁운영 보고서는 물량·가동 숫자가 있어야 한다.
+const isValidKind = (r) => {
+  if (r.kind === undefined) return true
+  if (typeof r.kind !== 'string' || !Object.hasOwn(REPORT_KINDS, r.kind)) return false
+  return r.kind !== 'OPERATION' || isValidOperation(r.snapshot?.operation)
+}
+
 const isValidBody = (body) => isObject(body) && Object.keys(REPORT_SECTIONS).every((k) => typeof body[k] === 'string')
 
 // 다른 기기(시트)에서 받은 보고서는 화면이 그대로 그리므로, 화면이 쓰는 모양을 모두 확인한다
@@ -46,6 +75,7 @@ export const isValidRemoteReport = (r) =>
   typeof r.finalizedAt === 'string' &&
   isValidBody(r.body) &&
   isValidSnapshot(r.snapshot) &&
+  isValidKind(r) &&
   (r.status !== 'SUBMITTED' || isObject(r.submission))
 
 // 제출 상태 → 메일 상태가 더 나아간 쪽, 둘 다 같으면 더 나중에 바뀐 쪽 (메일 다시 보내기 결과)

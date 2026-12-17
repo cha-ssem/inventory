@@ -1,11 +1,13 @@
 import { addDays, toDateKey } from '../dates.js'
 import { STATUS_AFTER_EVENT } from '../inspection/constants.js'
+import { monthRange } from './operation.js'
 
 const DATE_KEY = /^\d{4}-\d{2}-\d{2}$/
 const OPEN = new Set(['REQUESTED', 'ASSIGNED', 'IN_PROGRESS'])
 
-// 일간: 그날 하루, 주간: 그날이 들어 있는 월요일~일요일 (날짜는 'YYYY-MM-DD')
+// 일간: 그날 하루, 주간: 그날이 들어 있는 월요일~일요일, 월간: 그달 1일~말일 (날짜는 'YYYY-MM-DD', 월간은 'YYYY-MM'도 됨)
 export const periodRange = (period, dateKey) => {
+  if (period === 'MONTHLY') return monthRange(dateKey)
   if (!DATE_KEY.test(dateKey ?? '')) return null
   if (period === 'DAILY') return { from: dateKey, to: dateKey }
   if (period !== 'WEEKLY') return null

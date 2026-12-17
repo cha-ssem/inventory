@@ -9,6 +9,13 @@ const finalized = {
   snapshot: { stats, completed: [{ siteName: '한빛군 자원순환센터 선별동', usedParts: [] }], newRequests: [], open: [] },
   createdAt: '2026-10-19T01:00:00.000Z', updatedAt: '2026-10-19T02:00:00.000Z', finalizedAt: '2026-10-19T02:00:00.000Z',
 }
+const operation = {
+  month: '2026-12', siteId: 'ST-01', siteName: '선별동',
+  volumes: { inKg: 1, processedKg: 1, outKg: 1, recoveryKg: 1, residueKg: 0, recoveryRate: 1, residueRate: 0, byProduct: { SRF: 1 }, byWasteType: { 폐비닐: 1 }, stockStartKg: 0, stockEndKg: 0, hasCounts: false, productionKg: 1, reductionRate: null },
+  previous: { month: '2026-11', inKg: 0, outKg: 0, recoveryKg: 0, residueKg: 0, recoveryRate: null },
+  uptime: { operatingDays: 1, hoursPerDay: 8, plannedHours: 8, downHours: 0, rate: 1, stops: [], edited: false },
+}
+const operationReport = { ...finalized, kind: 'OPERATION', period: 'MONTHLY', from: '2026-12-01', to: '2026-12-31', snapshot: { ...finalized.snapshot, operation } }
 const submitted = { ...finalized, status: 'SUBMITTED', submission: { submittedAt: '2026-10-19T03:00:00.000Z', mailStatus: 'SENT', recipients: 1 }, updatedAt: '2026-10-19T03:00:00.000Z' }
 const draft = { ...finalized, status: 'DRAFT', finalizedAt: undefined }
 
@@ -23,6 +30,10 @@ describe('isSharedReport', () => {
 })
 
 describe('isValidRemoteReport', () => {
+  it('물량·가동 데이터가 있는 위탁운영 보고서를 받는다', () => {
+    expect(isValidRemoteReport(operationReport)).toBe(true)
+  })
+
   it('화면이 그리는 모양을 갖춘 보고서만 받는다', () => {
     expect(isValidRemoteReport(finalized)).toBe(true)
     expect(isValidRemoteReport(submitted)).toBe(true)
@@ -31,7 +42,11 @@ describe('isValidRemoteReport', () => {
   it.each([
     ['초안', draft],
     ['ID 없음', { ...finalized, reportId: '' }],
-    ['기간', { ...finalized, period: 'MONTHLY' }],
+    ['기간', { ...finalized, period: 'YEARLY' }],
+    ['종류', { ...finalized, kind: 'toString' }],
+    ['물량 없는 위탁운영 보고서', { ...finalized, kind: 'OPERATION', period: 'MONTHLY' }],
+    ['위탁운영 숫자', { ...operationReport, snapshot: { ...operationReport.snapshot, operation: { ...operationReport.snapshot.operation, volumes: { ...operationReport.snapshot.operation.volumes, inKg: 'x' } } } }],
+    ['가동 정지 목록', { ...operationReport, snapshot: { ...operationReport.snapshot, operation: { ...operationReport.snapshot.operation, uptime: { ...operationReport.snapshot.operation.uptime, stops: 'x' } } } }],
     ['현장 이름', { ...finalized, siteNames: [1] }],
     ['버전', { ...finalized, version: 1.5 }],
     ['문단', { ...finalized, body: { summary: '요약' } }],

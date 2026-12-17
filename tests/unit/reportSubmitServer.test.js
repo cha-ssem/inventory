@@ -134,3 +134,43 @@ describe('buildReportHtml', () => {
     expect(gs.reportMailSubject(tricky)).not.toMatch(/[\u0000-\u001f]/)
   })
 })
+
+describe('위탁운영 보고서 제출', () => {
+  const operation = {
+    month: '2026-12',
+    volumes: {
+      inTons: 30.5, processedTons: 30.5, outTons: 18, recoveryTons: 15, residueTons: 3, stockStartTons: 5, stockEndTons: 7, productionTons: 17,
+      recoveryPercent: 49.2, residuePercent: 9.8, reductionPercent: 34.4, hasCounts: false,
+      byProductTons: { 'SRF(고형연료)': 15 }, byWasteTypeTons: { '<b>폐비닐</b>': 30.5 },
+    },
+    previous: { month: '2026-11', inTons: 20, outTons: 10, recoveryPercent: 50 },
+    uptime: { operatingDays: 20, hoursPerDay: 8, plannedHours: 160, downHours: 4, uptimePercent: 97.5, stops: [{ machineName: '파쇄기 1호기', title: '파쇄날 교체', reason: '긴급', hours: 4 }] },
+  }
+  const opSubmission = {
+    ...submission, kind: 'OPERATION', title: '2026년 12월 선별동 위탁운영 보고서', period: 'MONTHLY', from: '2026-12-01', to: '2026-12-31', siteNames: ['선별동'],
+    body: { summary: '개요', findings: '- 물량', actions: '- 정비', nextPlan: '- 계획' }, operation,
+  }
+
+  it('시트 줄에 종류와 핵심 숫자(반입·출하 톤, 회수율·감량률·가동률)를 남긴다', () => {
+    const row = gs.reportToRow(gs.sanitizeSubmission(opSubmission).value, '2027-01-02T00:00:00.000Z', ['me@x.com'], 'SENDING')
+    const cell = (col) => row[gs.REPORT_COLUMNS.indexOf(col)]
+    expect([cell('kind'), cell('inTons'), cell('outTons'), cell('recoveryPercent'), cell('reductionPercent'), cell('uptimePercent')]).toEqual(['OPERATION', 30.5, 18, 49.2, 34.4, 97.5])
+    const inspectionRow = gs.reportToRow(gs.sanitizeSubmission(submission).value, '2027-01-02T00:00:00.000Z', [], 'SENDING')
+    expect(inspectionRow[gs.REPORT_COLUMNS.indexOf('kind')]).toBe('INSPECTION')
+    expect(inspectionRow[gs.REPORT_COLUMNS.indexOf('inTons')]).toBe('')
+  })
+
+  it('메일·PDF에 물량 실적·설비 가동 표와 위탁운영 문단 이름을 넣는다 (글은 이스케이프)', () => {
+    const out = gs.buildReportHtml(gs.sanitizeSubmission(opSubmission).value, '2027-01-02T00:00:00.000Z')
+    for (const text of ['운영 개요', '물량 실적', '반입량', '30.5', '20', '49.2%', '감량률', '실사 기록이 없어', '설비 가동', '97.5%', '파쇄날 교체', '특이 사항·다음 달 계획']) {
+      expect(out).toContain(text)
+    }
+    expect(out).toContain('&lt;b&gt;폐비닐&lt;/b&gt;')
+    expect(out).not.toContain('<b>폐비닐')
+    expect(out).not.toContain('요약 숫자')
+  })
+
+  it('메일 제목은 [위탁운영 보고서]로 시작한다', () => {
+    expect(gs.reportMailSubject(gs.sanitizeSubmission(opSubmission).value)).toBe('[위탁운영 보고서] 2026년 12월 선별동 위탁운영 보고서 v2')
+  })
+})

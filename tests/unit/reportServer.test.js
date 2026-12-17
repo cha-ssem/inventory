@@ -109,3 +109,79 @@ describe('checkReportQuota', () => {
     expect(gs.parseReportLimit('abc')).toBe(20)
   })
 })
+
+// 위탁운영 보고서 (앱 aiInput.js의 operationForAi 모양)
+const operation = {
+  month: '2026-12',
+  volumes: {
+    inTons: 30.5, processedTons: 30.5, outTons: 18, recoveryTons: 15, residueTons: 3, stockStartTons: 5, stockEndTons: 7, productionTons: 17,
+    recoveryPercent: 49.2, residuePercent: 9.8, reductionPercent: 34.4, hasCounts: true,
+    byProductTons: { 'SRF(고형연료)': 15, '잔재물(소각·매립)': 3 }, byWasteTypeTons: { 폐비닐: 30.5 },
+  },
+  previous: { month: '2026-11', inTons: 20, outTons: 10, recoveryPercent: 50 },
+  uptime: { operatingDays: 20, hoursPerDay: 8, plannedHours: 160, downHours: 4, uptimePercent: 97.5, stops: [{ machineName: '파쇄기 1호기', title: '파쇄날 교체', reason: '긴급', hours: 4 }] },
+}
+const opInput = { ...input, kind: 'OPERATION', title: '2026년 12월 선별동 위탁운영 보고서', period: 'MONTHLY', from: '2026-12-01', to: '2026-12-31', operation }
+
+describe('월간 기간', () => {
+  it.each([
+    ['2026-12-01', '2026-12-31', true],
+    ['2028-02-01', '2028-02-29', true],
+    ['2026-02-01', '2026-02-28', true],
+    ['2026-12-02', '2026-12-31', false],
+    ['2026-12-01', '2026-12-30', false],
+    ['2026-11-01', '2026-12-31', false],
+  ])('%s ~ %s → %s', (from, to, ok) => {
+    expect(gs.isConsistentPeriod('MONTHLY', from, to)).toBe(ok)
+  })
+})
+
+describe('sanitizeReportInput (위탁운영 보고서)', () => {
+  it('종류와 물량·가동 숫자를 남긴다', () => {
+    const result = gs.sanitizeReportInput(opInput)
+    expect(result.ok).toBe(true)
+    expect(result.value.kind).toBe('OPERATION')
+    expect(plain(result.value.operation)).toEqual(operation)
+  })
+
+  it('종류가 없으면 점검 보고서', () => {
+    expect(gs.sanitizeReportInput(input).value.kind).toBe('INSPECTION')
+    expect(gs.sanitizeReportInput(input).value.operation).toBeUndefined()
+  })
+
+  it('숫자가 아니면 0(비율은 null)으로, 글과 목록 길이는 자른다', () => {
+    const messy = {
+      ...operation,
+      volumes: { ...operation.volumes, inTons: 'x', recoveryPercent: 'y', byWasteTypeTons: { ['가'.repeat(80)]: 1 } },
+      uptime: { ...operation.uptime, stops: Array.from({ length: 80 }, () => ({ machineName: '가'.repeat(300), title: 't', reason: 'r', hours: 'h' })) },
+    }
+    const value = gs.sanitizeReportInput({ ...opInput, operation: messy }).value.operation
+    expect(value.volumes.inTons).toBe(0)
+    expect(value.volumes.recoveryPercent).toBeNull()
+    expect(Object.keys(value.volumes.byWasteTypeTons)[0]).toHaveLength(50)
+    expect(value.uptime.stops).toHaveLength(50)
+    expect(value.uptime.stops[0].machineName).toHaveLength(100)
+    expect(value.uptime.stops[0].hours).toBe(0)
+  })
+
+  it.each([
+    ['알 수 없는 종류', { ...opInput, kind: 'constructor' }],
+    ['물량 없음', { ...opInput, operation: undefined }],
+    ['월간이 아님', { ...opInput, period: 'WEEKLY', from: '2026-12-14', to: '2026-12-20' }],
+    ['시설 여러 곳', { ...opInput, siteNames: ['가', '나'] }],
+  ])('%s이면 거부한다', (_, value) => {
+    expect(gs.sanitizeReportInput(value)).toMatchObject({ ok: false, code: 'BAD_REQUEST' })
+  })
+
+  it('AI 요청은 위탁운영 보고서용 안내와 숫자를 담는다 (점검 보고서는 그대로)', () => {
+    const request = gs.buildReportRequest(gs.sanitizeReportInput(opInput).value, { model: 'claude-opus-5-5', effort: 'low' })
+    const content = request.messages[0].content
+    expect(content).toContain('위탁운영 보고서')
+    expect(content).toContain('운영 개요')
+    expect(content).toContain('"inTons":30.5')
+    expect(content).toContain('파쇄날 교체')
+    expect(request.output_config.format.schema.required).toEqual(['summary', 'findings', 'actions', 'nextPlan'])
+    const inspection = gs.buildReportRequest(gs.sanitizeReportInput(input).value, { model: 'm', effort: 'low' })
+    expect(inspection.messages[0].content).not.toContain('위탁운영')
+  })
+})

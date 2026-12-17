@@ -8,6 +8,8 @@ var REPORT_COLUMNS = [
   'reportKey', 'reportId', 'version', 'title', 'period', 'from', 'to', 'sites', 'author', 'aiUsed',
   'completed', 'issue', 'open', 'urgentOpen', 'summary', 'findings', 'actions', 'nextPlan',
   'finalizedAt', 'submittedAt', 'mailTo', 'mailStatus', 'mailAt', 'contentHash',
+  // 위탁운영 보고서용 (예전 탭에는 setup()이 머리글을 채운다). 점검 보고서는 kind만 쓴다.
+  'kind', 'inTons', 'outTons', 'recoveryPercent', 'reductionPercent', 'uptimePercent',
 ]
 var REPORT_ID = /^[A-Za-z0-9][A-Za-z0-9_-]{0,63}$/
 var EMAIL = /^[^\s@,;<>"']+@[^\s@,;<>"']+\.[^\s@,;<>"']+$/
@@ -63,6 +65,14 @@ function reportToRow(sub, submittedAt, mailTo, mailStatus, mailAt) {
     summary: sub.body.summary, findings: sub.body.findings, actions: sub.body.actions, nextPlan: sub.body.nextPlan,
     finalizedAt: sub.finalizedAt, submittedAt: submittedAt, mailTo: mailTo.join(', '), mailStatus: mailStatus, mailAt: mailAt || '',
     contentHash: sub.contentHash || '',
+    kind: sub.kind,
+  }
+  if (sub.operation) {
+    values.inTons = sub.operation.volumes.inTons
+    values.outTons = sub.operation.volumes.outTons
+    values.recoveryPercent = sub.operation.volumes.recoveryPercent
+    values.reductionPercent = sub.operation.volumes.reductionPercent
+    values.uptimePercent = sub.operation.uptime.uptimePercent
   }
   return REPORT_COLUMNS.map(function (col) {
     return toCell(values[col])
@@ -156,43 +166,126 @@ function htmlSection(title, inner) {
   return '<h3 style="font-size:14px;border-left:3px solid #0e7c86;padding-left:6px;margin:16px 0 6px">' + escapeHtml(title) + '</h3>' + inner
 }
 
-// 메일 본문이자 PDF 첨부의 내용. 모든 글은 escapeHtml을 거친다.
-function buildReportHtml(sub, submittedAt) {
-  var s = sub.stats
-  var meta = [
+function reportMetaHtml(sub, submittedAt) {
+  return [
     '기간: ' + sub.from + (sub.from === sub.to ? '' : ' ~ ' + sub.to),
-    '현장: ' + sub.siteNames.join(', '),
+    (sub.kind === 'OPERATION' ? '시설: ' : '현장: ') + sub.siteNames.join(', '),
     '작성: ' + (sub.author || '-') + ' · 버전 ' + sub.version + (sub.aiUsed ? ' · AI 초안 사용' : ''),
     '확정: ' + sub.finalizedAt + ' · 제출: ' + submittedAt,
   ].map(function (line) {
     return '<div>' + escapeHtml(line) + '</div>'
   }).join('')
-  var stats = '완료 ' + s.completed + '건(이상 없음 ' + s.ok + ', 조치 필요 ' + s.issue + ', 점검 불가 ' + s.fail + ') · 새 요청 ' + s.newRequests +
-    '건 · 남은 요청 ' + s.open + '건(긴급 ' + s.urgentOpen + ') · 사용 부품 ' + s.partsUsed + '개'
-  var completed = htmlTable(['현장', '설비', '점검', '결과', '사용 부품'], sub.completed.map(function (c) {
+}
+
+function completedHtml(sub) {
+  return htmlTable(['현장', '설비', '점검', '결과', '사용 부품'], sub.completed.map(function (c) {
     var parts = c.usedParts.map(function (u) {
       return u.partNo + ' ×' + u.qty
     }).join(', ')
     return [c.siteName, c.machineName, c.title, RESULT_LABELS[c.result] || c.result, parts || '-']
   }))
-  var open = htmlTable(['우선', '현장', '점검', '상태', '담당', '예정일'], sub.open.map(function (o) {
+}
+
+function openHtml(sub) {
+  return htmlTable(['우선', '현장', '점검', '상태', '담당', '예정일'], sub.open.map(function (o) {
     return [PRIORITY_LABELS[o.priority] || o.priority, o.siteName, o.title, STATUS_LABELS[o.status] || o.status, o.assignee || '-', o.dueDate || '-']
   }))
+}
+
+function reportDocument(title, meta, sections) {
   return '<div style="font-family:sans-serif;font-size:13px;line-height:1.55;color:#111">' +
-    '<h2 style="font-size:18px;border-bottom:2px solid #0e7c86;padding-bottom:6px">' + escapeHtml(sub.title) + '</h2>' + meta +
-    htmlSection('요약 숫자', '<p>' + escapeHtml(stats) + '</p>') +
-    htmlSection('요약', '<p>' + htmlText(sub.body.summary) + '</p>') +
-    htmlSection('완료한 점검', completed) +
-    htmlSection('주요 발견 사항', '<p>' + htmlText(sub.body.findings) + '</p>') +
-    htmlSection('조치 사항', '<p>' + htmlText(sub.body.actions) + '</p>') +
-    htmlSection('남은 점검 요청', open) +
-    htmlSection('다음 계획', '<p>' + htmlText(sub.body.nextPlan) + '</p>') +
-    '</div>'
+    '<h2 style="font-size:18px;border-bottom:2px solid #0e7c86;padding-bottom:6px">' + escapeHtml(title) + '</h2>' + meta + sections.join('') + '</div>'
+}
+
+function textHtml(text) {
+  return '<p>' + htmlText(text) + '</p>'
+}
+
+function tons(value) {
+  return value === null || value === undefined ? '-' : String(value)
+}
+
+function percentText(value) {
+  return value === null || value === undefined ? '-' : value + '%'
+}
+
+function tonsTableHtml(label, table) {
+  return htmlTable([label, '톤'], Object.keys(table).map(function (key) {
+    return [key, tons(table[key])]
+  }))
+}
+
+// 위탁운영 보고서의 물량 실적 표 (이번 달·전월)
+function volumesHtml(op) {
+  var v = op.volumes
+  var p = op.previous
+  var rows = [
+    ['반입량(처리량, 톤)', tons(v.inTons), tons(p.inTons)],
+    ['출하량(톤)', tons(v.outTons), tons(p.outTons)],
+    ['회수 제품 출하(톤)', tons(v.recoveryTons), '-'],
+    ['잔재물 반출(톤)', tons(v.residueTons), '-'],
+    ['회수율', percentText(v.recoveryPercent), percentText(p.recoveryPercent)],
+    ['잔재물 비율', percentText(v.residuePercent), '-'],
+    ['생산량(톤)', tons(v.productionTons), '-'],
+    ['제품 야적량 월초 → 월말(톤)', tons(v.stockStartTons) + ' → ' + tons(v.stockEndTons), '-'],
+    ['감량률', percentText(v.reductionPercent), '-'],
+  ]
+  var note = v.hasCounts ? '' : '<p style="color:#666">야적량 실사 기록이 없어 감량률은 출하량만으로 계산한 추정값입니다.</p>'
+  return htmlTable(['항목', op.month, op.previous.month + ' (전월)'], rows) + note
+}
+
+function uptimeHtml(op) {
+  var u = op.uptime
+  var summary = htmlTable(['운영 일수', '하루 가동(시간)', '계획 가동(시간)', '정지(시간)', '가동률'], [
+    [String(u.operatingDays), String(u.hoursPerDay), String(u.plannedHours), String(u.downHours), percentText(u.uptimePercent)],
+  ])
+  var stops = htmlTable(['설비', '내용', '구분', '정지(시간)'], u.stops.map(function (s) {
+    return [s.machineName, s.title, s.reason, String(s.hours)]
+  }))
+  return summary + '<p style="color:#666">정지 시간은 긴급·점검 불가 요청의 요청~완료 시간을 하루 가동 시간 비율로 환산했습니다.</p>' + stops
+}
+
+var OPERATION_SECTION_LABELS = { summary: '운영 개요', findings: '물량 실적 분석', actions: '설비 운영·정비', nextPlan: '특이 사항·다음 달 계획' }
+
+function buildOperationHtml(sub, submittedAt) {
+  var op = sub.operation
+  var labels = OPERATION_SECTION_LABELS
+  return reportDocument(sub.title, reportMetaHtml(sub, submittedAt), [
+    htmlSection(labels.summary, textHtml(sub.body.summary)),
+    htmlSection('물량 실적', volumesHtml(op)),
+    htmlSection('제품별 출하', tonsTableHtml('제품', op.volumes.byProductTons)),
+    htmlSection('성상별 반입', tonsTableHtml('성상', op.volumes.byWasteTypeTons)),
+    htmlSection(labels.findings, textHtml(sub.body.findings)),
+    htmlSection('설비 가동', uptimeHtml(op)),
+    htmlSection('고장·정비 이력 (완료한 점검)', completedHtml(sub)),
+    htmlSection(labels.actions, textHtml(sub.body.actions)),
+    htmlSection('남은 점검 요청', openHtml(sub)),
+    htmlSection(labels.nextPlan, textHtml(sub.body.nextPlan)),
+  ])
+}
+
+// 메일 본문이자 PDF 첨부의 내용. 모든 글은 escapeHtml을 거친다.
+function buildReportHtml(sub, submittedAt) {
+  if (sub.kind === 'OPERATION' && sub.operation) return buildOperationHtml(sub, submittedAt)
+  var s = sub.stats
+  var meta = reportMetaHtml(sub, submittedAt)
+  var stats = '완료 ' + s.completed + '건(이상 없음 ' + s.ok + ', 조치 필요 ' + s.issue + ', 점검 불가 ' + s.fail + ') · 새 요청 ' + s.newRequests +
+    '건 · 남은 요청 ' + s.open + '건(긴급 ' + s.urgentOpen + ') · 사용 부품 ' + s.partsUsed + '개'
+  return reportDocument(sub.title, meta, [
+    htmlSection('요약 숫자', '<p>' + escapeHtml(stats) + '</p>'),
+    htmlSection('요약', textHtml(sub.body.summary)),
+    htmlSection('완료한 점검', completedHtml(sub)),
+    htmlSection('주요 발견 사항', textHtml(sub.body.findings)),
+    htmlSection('조치 사항', textHtml(sub.body.actions)),
+    htmlSection('남은 점검 요청', openHtml(sub)),
+    htmlSection('다음 계획', textHtml(sub.body.nextPlan)),
+  ])
 }
 
 // 줄바꿈 같은 제어 문자는 공백으로 (메일 머리글이 깨지지 않도록)
 function reportMailSubject(sub) {
-  return ('[점검 보고서] ' + sub.title + ' v' + sub.version).replace(/[\u0000-\u001f\u007f]/g, ' ')
+  var label = sub.kind === 'OPERATION' ? REPORT_KIND_LABELS.OPERATION : REPORT_KIND_LABELS.INSPECTION
+  return ('[' + label + '] ' + sub.title + ' v' + sub.version).replace(/[\u0000-\u001f\u007f]/g, ' ')
 }
 
 function reportFileName(sub) {

@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { createDraft, defaultBody, finalizeReport, markSubmitted, reviseReport, updateDraft, REPORT_LIMITS } from '../../src/domain/report/report.js'
+import { createDraft, defaultBody, finalizeReport, markSubmitted, reviseReport, updateDraft, REPORT_LIMITS, reportKindOf, sectionLabels } from '../../src/domain/report/report.js'
 
 const NOW = '2026-10-19T09:00:00.000Z'
 const LATER = '2026-10-19T10:00:00.000Z'
@@ -118,5 +118,63 @@ describe('markSubmitted', () => {
     const revised = reviseReport(submitted, { now: LATER, makeId: () => 'v2', author: '' }).value
     expect(revised.submission).toBeUndefined()
     expect(revised.status).toBe('DRAFT')
+  })
+})
+
+describe('위탁운영 보고서 (kind: OPERATION)', () => {
+  const uptime = { operatingDays: 20, hoursPerDay: 8, plannedHours: 160, downHours: 8, rate: 0.95, stops: [], edited: false }
+  const operation = {
+    month: '2026-12', siteId: 'ST-01', siteName: '선별동',
+    volumes: { inKg: 30_000, processedKg: 30_000, outKg: 18_000, recoveryKg: 15_000, residueKg: 3_000, recoveryRate: 0.5, residueRate: 0.1, byProduct: {}, byWasteType: {}, stockStartKg: 0, stockEndKg: 0, hasCounts: false, productionKg: 15_000, reductionRate: 0.4 },
+    previous: { month: '2026-11', inKg: 0, outKg: 0, recoveryKg: 0, residueKg: 0, recoveryRate: null },
+    uptime,
+  }
+  const opSnapshot = { ...snapshot, operation }
+  const opInput = { kind: 'OPERATION', period: 'MONTHLY', from: '2026-12-01', to: '2026-12-31', siteIds: ['ST-01'], siteNames: ['선별동'] }
+
+  it('제목은 「2026년 12월 시설 위탁운영 보고서」, 문장은 물량·가동 중심 기본 문장', () => {
+    const { value } = createDraft(opInput, opSnapshot, ctx)
+    expect(value).toMatchObject({ kind: 'OPERATION', period: 'MONTHLY', title: '2026년 12월 선별동 위탁운영 보고서' })
+    expect(value.body.summary).toContain('반입 30톤')
+    expect(defaultBody(opSnapshot).summary).toContain('가동률 95%')
+  })
+
+  it('시설은 한 곳, 기간은 월간, 물량 데이터가 있어야 한다', () => {
+    expect(createDraft({ ...opInput, siteIds: ['ST-01', 'ST-02'] }, opSnapshot, ctx).error).toContain('시설 한 곳')
+    expect(createDraft({ ...opInput, period: 'WEEKLY', from: '2026-12-14', to: '2026-12-20' }, opSnapshot, ctx).error).toContain('월간')
+    expect(createDraft(opInput, snapshot, ctx).ok).toBe(false)
+    expect(createDraft({ ...opInput, kind: 'toString' }, opSnapshot, ctx).ok).toBe(false)
+  })
+
+  it('종류가 없는 예전 보고서는 점검 보고서로 본다, 점검 보고서도 월간을 만들 수 있다', () => {
+    expect(reportKindOf({})).toBe('INSPECTION')
+    const monthly = createDraft({ period: 'MONTHLY', from: '2026-12-01', to: '2026-12-31', siteIds: ['ST-01'] }, snapshot, ctx).value
+    expect(monthly).toMatchObject({ kind: 'INSPECTION', title: '월간 점검 보고서 (2026-12-01 ~ 2026-12-31)' })
+  })
+
+  it('문단 이름은 종류마다 다르다 (저장 키는 같음)', () => {
+    expect(sectionLabels('OPERATION')).toEqual({ summary: '운영 개요', findings: '물량 실적 분석', actions: '설비 운영·정비', nextPlan: '특이 사항·다음 달 계획' })
+    expect(sectionLabels('INSPECTION').summary).toBe('요약')
+    expect(sectionLabels(undefined).summary).toBe('요약')
+  })
+
+  it('초안에서 운영 일수·가동 시간을 고치면 가동률을 다시 계산해 저장한다', () => {
+    const draft = createDraft(opInput, opSnapshot, ctx).value
+    const result = updateDraft(draft, { summary: '고침', operatingDays: '22', hoursPerDay: '8', downHours: '0' }, LATER)
+    expect(result.ok).toBe(true)
+    expect(result.value.body.summary).toBe('고침')
+    expect(result.value.snapshot.operation.uptime).toMatchObject({ operatingDays: 22, plannedHours: 176, rate: 1, edited: true })
+    expect(draft.snapshot.operation.uptime.operatingDays).toBe(20)
+    expect(updateDraft(draft, { operatingDays: '40', hoursPerDay: '8', downHours: '0' }, LATER).error).toContain('운영 일수')
+  })
+
+  it('점검 보고서에는 가동 시간 값이 와도 무시한다', () => {
+    const draft = createDraft(input, snapshot, ctx).value
+    expect(updateDraft(draft, { operatingDays: 'x' }, LATER).ok).toBe(true)
+  })
+
+  it('확정 문구 검사는 종류별 문단 이름을 쓴다', () => {
+    const draft = createDraft(opInput, opSnapshot, ctx).value
+    expect(finalizeReport({ ...draft, body: { ...draft.body, summary: '' } }, LATER).error).toContain('운영 개요')
   })
 })

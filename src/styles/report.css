@@ -249,3 +249,40 @@
 .is-busy .report-layout {
   opacity: 0.7;
 }
+
+/* 월간 위탁운영 보고서 */
+.grid-3.compact {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.75rem;
+}
+.uptime-fields h3 {
+  font-size: 0.95rem;
+  margin: 0 0 0.5rem;
+}
+.rs-stats-op {
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+}
+.rs-split {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1rem;
+}
+.rs-split h4 {
+  margin: 0 0 0.4rem;
+  font-size: 0.95rem;
+}
+.rs-note {
+  font-size: 0.8rem;
+  color: var(--text-muted);
+}
+.badge-kind-OPERATION {
+  background: #e0f2f1;
+  color: #0e6b66;
+}
+@media (max-width: 720px) {
+  .grid-3.compact,
+  .rs-split {
+    grid-template-columns: 1fr;
+  }
+}
