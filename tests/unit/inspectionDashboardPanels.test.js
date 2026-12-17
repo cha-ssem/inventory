@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { faultCounts } from '../../src/domain/inspection/dashboardPanels.js'
+import { faultCounts, faultTypeOptions } from '../../src/domain/inspection/dashboardPanels.js'
 
 const req = (id, over) => ({
   requestId: id, siteId: 'ST-01', machineId: 'EQ-01', title: '모터 과전류', priority: 'MID', status: 'REQUESTED',
@@ -37,11 +37,43 @@ describe('faultCounts (이상 종류별 건수)', () => {
     expect(rows.find((r) => r.ruleId === 'old-rule').label).toBe('예전 기준')
   })
 
+  it('종류마다 설비별 횟수(요청 + 재발생), 많은 순 · 같으면 이름순, 이름을 모르면 설비 ID', () => {
+    const machines = [{ machineId: 'EQ-01', name: '파쇄기 1호기' }, { machineId: 'EQ-02', name: '선별기 1호기' }]
+    const list = [
+      req('m1', { source: 'SENSOR', ruleId: 'motor-overcurrent', machineId: 'EQ-02', requestedAt: '2026-12-15T00:00:00.000Z' }),
+      req('m2', { source: 'SENSOR', ruleId: 'motor-overcurrent', machineId: 'EQ-01', requestedAt: '2026-12-14T00:00:00.000Z', recurCount: 1 }),
+      req('m3', { source: 'SENSOR', ruleId: 'motor-overcurrent', machineId: 'EQ-09', requestedAt: '2026-12-13T00:00:00.000Z' }),
+    ]
+    const [row] = faultCounts({ requests: list, machines, now: NOW }).rows
+    expect(row.machines).toEqual([
+      { machineId: 'EQ-01', name: '파쇄기 1호기', count: 2 },
+      { machineId: 'EQ-09', name: 'EQ-09', count: 1 },
+      { machineId: 'EQ-02', name: '선별기 1호기', count: 1 },
+    ].sort((a, b) => b.count - a.count || a.name.localeCompare(b.name, 'ko')))
+  })
+
   it('직접 등록한 요청은 건수만 따로 돌려준다', () => {
     expect(faultCounts({ requests, now: NOW }).manualCount).toBe(1)
   })
 
   it('기간 안 요청이 없으면 빈 목록', () => {
     expect(faultCounts({ requests: [], now: NOW })).toEqual({ rows: [], manualCount: 0 })
+  })
+})
+
+describe('faultTypeOptions (목록의 이상 종류 필터)', () => {
+  it('요청에 나온 센서 기준만, 짧은 이름 가나다순 (기간 제한 없음)', () => {
+    const list = [
+      req('1', { ruleId: 'vibration-high', requestedAt: '2025-01-01T00:00:00.000Z' }),
+      req('2', { ruleId: 'motor-overcurrent' }),
+      req('3', { ruleId: 'motor-overcurrent' }),
+      req('4', { ruleId: 'old-rule', title: '예전 기준' }),
+      req('5', {}),
+    ]
+    expect(faultTypeOptions(list)).toEqual([
+      { ruleId: 'motor-overcurrent', label: '모터 과전류' },
+      { ruleId: 'old-rule', label: '예전 기준' },
+      { ruleId: 'vibration-high', label: '진동 이상' },
+    ])
   })
 })

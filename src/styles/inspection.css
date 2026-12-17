@@ -270,16 +270,50 @@ ul.plain {
 .fault-row {
   display: grid;
   /* 오른쪽 횟수 칸 너비를 고정해 막대 시작·끝이 줄마다 같게 */
-  grid-template-columns: minmax(7rem, 9.5rem) minmax(0, 1fr) 6.5rem;
+  grid-template-columns: minmax(9rem, 13rem) minmax(0, 1fr) 6.5rem;
   align-items: center;
   gap: 0.75rem;
 }
+.fault-row {
+  width: 100%;
+  padding: 0.3rem 0.4rem;
+  margin: 0 -0.4rem;
+  box-sizing: content-box;
+  border: 0;
+  border-radius: 8px;
+  background: none;
+  font: inherit;
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.fault-row:hover {
+  background: var(--surface-2);
+}
+.fault-row[aria-pressed='true'] {
+  background: var(--primary-soft);
+  box-shadow: inset 0 0 0 2px var(--primary);
+}
 .fault-label {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  line-height: 1.3;
+}
+.fault-name {
   display: flex;
   align-items: center;
   gap: 0.4rem;
   font-weight: 600;
   word-break: keep-all;
+}
+.fault-machines {
+  font-size: 0.75rem;
+  color: var(--text-muted);
+  padding-left: 0.95rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 .fault-dot {
   width: 0.55rem;
@@ -289,14 +323,33 @@ ul.plain {
   background: var(--border);
 }
 .fault-track {
+  display: flex;
   height: 0.8rem;
   background: var(--surface-2);
   border-radius: 999px;
   overflow: hidden;
 }
 .fault-bar {
+  display: block;
   height: 100%;
+  background: var(--text-muted);
+}
+.fault-bar.req {
+  border-radius: 999px 0 0 999px;
+}
+.fault-bar.req.only,
+.fault-bar.recur {
+  border-radius: 0 999px 999px 0;
+}
+.fault-bar.req.only {
   border-radius: 999px;
+}
+/* 재발생은 같은 색을 옅게 */
+.fault-bar.recur,
+.legend .lg-fault.recur {
+  opacity: 0.35;
+}
+.legend .lg-fault {
   background: var(--text-muted);
 }
 .fault-dot.pr-HIGH,

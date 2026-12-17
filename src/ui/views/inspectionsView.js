@@ -4,6 +4,7 @@ import { STATUSES } from '../../domain/inspection/constants.js'
 import { formValues, formatNumber, html, qs, setHtml } from '../dom.js'
 import { openRequestForm } from '../components/inspectionForms.js'
 import { inspectionDashboardPanels } from '../components/inspectionDashboardPanels.js'
+import { faultTypeOptions } from '../../domain/inspection/dashboardPanels.js'
 import { option, priorityBadge, sectionBanner, sourceLabel, statusBadge } from '../inspectionFormat.js'
 
 const statCard = (label, value, kind, testId) => html`<div class="stat-card ${kind}" data-testid="${testId}">
@@ -53,6 +54,9 @@ const NO_DATA = html`<div class="empty">
   등록된 현장이 없습니다. <a href="#/settings">설정 → 폐기물 처리 설비 현장점검 샘플</a>에서 샘플을 불러오세요.
 </div>`
 
+const ruleOptions = (requests, selected) =>
+  html`${option('', '전체 이상', selected)}${faultTypeOptions(requests).map((o) => option(o.ruleId, o.label, selected))}`
+
 const siteOptions = (sites, selected) => html`${option('', '전체 현장', selected)}${sites.map((s) => option(s.siteId, s.name, selected))}`
 
 export const renderInspections = (container, { inspection, query, navigate }) => {
@@ -80,6 +84,10 @@ export const renderInspections = (container, { inspection, query, navigate }) =>
             <label for="if-site">현장</label>
             <select id="if-site" class="input" name="siteId"></select>
           </div>
+          <div class="field">
+            <label for="if-rule">이상 종류</label>
+            <select id="if-rule" class="input" name="ruleId"></select>
+          </div>
         </form>
         <p class="muted summary"></p>
         <div class="table-area"></div>
@@ -103,20 +111,32 @@ export const renderInspections = (container, { inspection, query, navigate }) =>
       qs(container, '.summary').textContent = ''
       return setHtml(qs(container, '.table-area'), NO_DATA)
     }
-    const shown = inspection.listRequests(formValues(form))
     const all = inspection.listRequests()
+    setHtml(form.elements.ruleId, ruleOptions(all, form.elements.ruleId.value))
+    const shown = inspection.listRequests(formValues(form))
     setHtml(qs(container, '.stats-slot'), stats(all))
     setHtml(
       qs(container, '.panels-slot'),
-      inspectionDashboardPanels({ requests: all, now: new Date().toISOString() }),
+      inspectionDashboardPanels({ requests: all, machines: state.machines, now: new Date().toISOString(), selectedRuleId: form.elements.ruleId.value }),
     )
     qs(container, '.summary').textContent = `${shown.length}건`
     setHtml(qs(container, '.table-area'), requestTable(shown, state))
   }
 
+  // 이상 종류별 건수의 줄을 누르면 그 이상의 요청을 (30일 칸이라 완료된 것까지) 목록에서 보여 준다. 다시 누르면 풂
+  const pickFault = (ruleId) => {
+    const same = form.elements.ruleId.value === ruleId
+    form.elements.ruleId.value = same ? '' : ruleId
+    if (!same) form.elements.status.value = 'all'
+    draw()
+    if (!same) form.scrollIntoView({ behavior: 'smooth', block: 'start' })
+  }
+
   form.addEventListener('input', draw)
   container.addEventListener('click', (event) => {
     if (event.target.closest('[data-action="new"]')) return openRequestForm({ inspection })
+    const fault = event.target.closest('.fault-row[data-rule-id]')
+    if (fault) return pickFault(fault.dataset.ruleId)
     const row = event.target.closest('tr[data-request-id]')
     if (row && !event.target.closest('a')) navigate(`/inspection?id=${encodeURIComponent(row.dataset.requestId)}`)
   })

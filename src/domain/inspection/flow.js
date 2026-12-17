@@ -230,8 +230,9 @@ export const foldRequests = (events) => {
   return requests
 }
 
-const matches = (request, { status, siteId }) => {
+const matches = (request, { status, siteId, ruleId }) => {
   if (siteId && request.siteId !== siteId) return false
+  if (ruleId && request.ruleId !== ruleId) return false
   if (status === 'open') return isOpenStatus(request.status)
   if (status && status !== 'all') return request.status === status
   return true

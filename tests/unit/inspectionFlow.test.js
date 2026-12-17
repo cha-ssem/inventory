@@ -221,6 +221,13 @@ describe('listRequests', () => {
     expect(listRequests([a, ...b], { status: 'CANCELLED' }).map((r) => r.title)).toEqual(['B'])
     expect(listRequests([a, ...b], { siteId: 'ST-09' })).toEqual([])
   })
+
+  it('이상 종류(센서 기준)로 거른다', () => {
+    const sensor = newRequest({ ...requestInput, source: 'SENSOR', ruleId: 'motor-overcurrent', title: '과전류' })
+    const manual = newRequest({ ...requestInput, title: '정기' })
+    expect(listRequests([sensor, manual], { ruleId: 'motor-overcurrent' }).map((r) => r.title)).toEqual(['과전류'])
+    expect(listRequests([sensor, manual], { ruleId: '' })).toHaveLength(2)
+  })
 })
 
 describe('기기 간 시계 차이·충돌', () => {
