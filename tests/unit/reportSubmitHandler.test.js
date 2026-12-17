@@ -172,3 +172,37 @@ describe('submitReport 요청', () => {
     gas.context.writeRows = original
   })
 })
+
+describe('reports 탭의 열 수', () => {
+  it('새 탭(26열)에도 30열 머리글과 보고서 줄을 쓴다', () => {
+    const { gas, post } = setup()
+    expect(gas.context.REPORT_COLUMNS.length).toBeGreaterThan(26)
+    expect(post({ report })).toMatchObject({ ok: true })
+    expect(gas.sheets.reports.cells[0]).toEqual(gas.context.REPORT_COLUMNS)
+    expect(rows(gas)).toHaveLength(1)
+  })
+
+  it('예전에 만든 26열 탭은 setup()이 열을 늘리고 빈 머리글을 채운다', () => {
+    const { gas, post } = setup()
+    const old = gas.context.REPORT_COLUMNS.slice(0, 24)
+    gas.context.SpreadsheetApp.getActiveSpreadsheet().insertSheet('reports').getRange(1, 1, 1, old.length).setValues([old])
+    gas.context.setup()
+    expect(gas.sheets.reports.getMaxColumns()).toBeGreaterThanOrEqual(gas.context.REPORT_COLUMNS.length)
+    expect(gas.sheets.reports.cells[0]).toEqual(gas.context.REPORT_COLUMNS)
+    expect(post({ report })).toMatchObject({ ok: true })
+  })
+})
+
+describe('reports 탭 숫자 서식', () => {
+  it('톤·% 열은 소수 서식, 개수 열은 정수 서식, 글 열은 텍스트 서식으로 쓴다', () => {
+    const { gas, post } = setup()
+    const format = gas.context.formatOf
+    expect(['inTons', 'outTons'].map(format)).toEqual(['0.###', '0.###'])
+    expect(['recoveryPercent', 'reductionPercent', 'uptimePercent'].map(format)).toEqual(['0.0', '0.0', '0.0'])
+    expect([format('qty'), format('summary')]).toEqual(['0', '@'])
+    post({ report })
+    const written = gas.sheets.reports.formats[1]
+    expect(written[col(gas, 'inTons')]).toBe('0.###')
+    expect(written[col(gas, 'summary')]).toBe('@')
+  })
+})

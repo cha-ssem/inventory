@@ -9,6 +9,8 @@ var SHEET_PARTS = 'parts'
 var REPLACE_LIMIT = 20000
 var LOCK_WAIT_MS = 20000
 var NUMBER_COLUMNS = { qty: true, safetyStock: true, kg: true, year: true, targetTons: true }
+// 소수가 있는 숫자 열 (위탁운영 보고서의 톤·%): 정수 서식('0')이면 30.5가 31로 보인다
+var DECIMAL_COLUMNS = { inTons: '0.###', outTons: '0.###', recoveryPercent: '0.0', reductionPercent: '0.0', uptimePercent: '0.0' }
 // submitReport는 메일을 보내는 동안 잠금을 풀기 위해 Report.gs가 직접 잠근다
 var WRITE_ACTIONS = { push: true, replaceAll: true, saveMappings: true, inspPush: true, ledgerPush: true, reportPush: true }
 
@@ -82,19 +84,28 @@ function bumpRevision(props) {
   return next
 }
 
+// 새 탭은 열이 26개(A~Z)뿐이라, 열이 더 필요한 탭(예: reports)은 쓰기 전에 늘린다 (예전 탭 포함)
 function getSheet(name, columns) {
   var ss = SpreadsheetApp.getActiveSpreadsheet()
   var sheet = ss.getSheetByName(name)
-  if (!sheet) {
-    sheet = ss.insertSheet(name)
+  var created = !sheet
+  if (created) sheet = ss.insertSheet(name)
+  ensureColumns(sheet, columns.length)
+  if (created) {
     sheet.getRange(1, 1, 1, columns.length).setValues([columns]).setFontWeight('bold')
     sheet.setFrozenRows(1)
   }
   return sheet
 }
 
+function ensureColumns(sheet, count) {
+  var max = sheet.getMaxColumns()
+  if (max < count) sheet.insertColumnsAfter(max, count - max)
+}
+
 // 예전에 만든 탭에 나중에 더한 열의 머리글이 비어 있으면 채운다 (이미 있는 머리글은 그대로)
 function fillMissingHeaders(sheet, columns) {
+  ensureColumns(sheet, columns.length)
   var range = sheet.getRange(1, 1, 1, columns.length)
   var current = range.getValues()[0]
   if (current.every(function (v, i) { return v === columns[i] })) return
@@ -109,14 +120,19 @@ function writeRows(sheet, columns, startRow, rows) {
   var lastNeeded = startRow + rows.length - 1
   var maxRows = sheet.getMaxRows()
   if (lastNeeded > maxRows) sheet.insertRowsAfter(maxRows, lastNeeded - maxRows)
+  var line = columns.map(formatOf)
   var formats = rows.map(function () {
-    return columns.map(function (col) {
-      return NUMBER_COLUMNS[col] ? '0' : '@'
-    })
+    return line
   })
   var range = sheet.getRange(startRow, 1, rows.length, columns.length)
   range.setNumberFormats(formats)
   range.setValues(rows)
+}
+
+// 열 서식: 정수 열은 '0', 소수 열은 DECIMAL_COLUMNS, 나머지는 텍스트('@', 품번·일시가 숫자나 날짜로 바뀌지 않게)
+function formatOf(col) {
+  if (NUMBER_COLUMNS[col]) return '0'
+  return Object.prototype.hasOwnProperty.call(DECIMAL_COLUMNS, col) ? DECIMAL_COLUMNS[col] : '@'
 }
 
 function readRows(sheet, columns, offset) {

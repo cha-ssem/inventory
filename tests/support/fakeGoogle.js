@@ -5,13 +5,21 @@ import { fileURLToPath } from 'node:url'
 import vm from 'node:vm'
 
 // 시트 한 장: 2차원 배열. 1행은 머리글. getRange(row, col, rows, cols)는 1부터 센다.
+// 실제 새 탭처럼 열은 26개(A~Z)이고, 그 밖을 가리키면 Apps Script처럼 오류를 낸다.
+export const DEFAULT_MAX_COLUMNS = 26
 const createSheet = () => {
   const cells = []
+  const formats = []
   let maxRows = 1000
+  let maxColumns = DEFAULT_MAX_COLUMNS
   const ensure = (r) => {
     while (cells.length < r) cells.push([])
   }
-  const range = (row, col, rows = 1, cols = 1) => ({
+  const range = (row, col, rows = 1, cols = 1) => {
+    if (col + cols - 1 > maxColumns) throw new Error('범위 좌표가 시트 크기를 벗어납니다.')
+    return rangeOf(row, col, rows, cols)
+  }
+  const rangeOf = (row, col, rows, cols) => ({
     setValues: (values) => {
       values.forEach((line, i) => {
         ensure(row + i)
@@ -25,13 +33,23 @@ const createSheet = () => {
       Array.from({ length: rows }, (_, i) => Array.from({ length: cols }, (_, j) => cells[row - 1 + i]?.[col - 1 + j] ?? '')),
     getValue: () => cells[row - 1]?.[col - 1] ?? '',
     setFontWeight: () => range(row, col, rows, cols),
-    setNumberFormats: () => range(row, col, rows, cols),
+    setNumberFormats: (values) => {
+      values.forEach((line, i) => {
+        formats[row - 1 + i] = line
+      })
+      return range(row, col, rows, cols)
+    },
     setNumberFormat: () => range(row, col, rows, cols),
     clearContent: () => {
       for (let i = 0; i < rows; i += 1) cells[row - 1 + i] = []
     },
   })
   return {
+    formats,
+    getMaxColumns: () => maxColumns,
+    insertColumnsAfter: (_after, count) => {
+      maxColumns += count
+    },
     cells,
     getRange: range,
     getLastRow: () => {

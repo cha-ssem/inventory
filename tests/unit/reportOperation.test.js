@@ -62,6 +62,23 @@ describe('collectOperation (월간 위탁운영 물량·가동)', () => {
     expect(volumes.reductionRate).toBeCloseTo(1 - 20_000 / 30_000)
   })
 
+  it('그달에 처음 실사한 제품은 월초 값이 없으므로 야적량 변화에서 뺀다 (생산량을 부풀리지 않게)', () => {
+    const { volumes } = collect({ entries: [...entries, count('c2', 'PYRO_OIL', 9_000, '2026-12-20T01:00:00.000Z')] })
+    expect(volumes).toMatchObject({ stockStartKg: 5_000, stockEndKg: 7_000, hasCounts: true, productionKg: 17_000 })
+  })
+
+  it('월초에 실사한 제품이 없으면 실사 기록 없음으로 본다', () => {
+    const late = entries.filter((e) => e.id !== 'c0')
+    expect(collect({ entries: late }).volumes).toMatchObject({ stockStartKg: 0, stockEndKg: 0, hasCounts: false, productionKg: 15_000 })
+  })
+
+  it('야적량이 출하보다 많이 줄어 생산량이 음수가 되면 0으로 두고 감량률도 그 값으로 계산한다', () => {
+    const drop = [...entries.filter((e) => e.kind !== 'COUNT'), count('c0', 'SRF', 30_000, '2026-11-30T01:00:00.000Z'), count('c1', 'SRF', 0, '2026-12-28T01:00:00.000Z')]
+    const { volumes } = collect({ entries: drop })
+    expect(volumes.productionKg).toBe(0)
+    expect(volumes.reductionRate).toBeCloseTo(1 - 3_000 / 30_000)
+  })
+
   it('실사가 없으면 재고 변화는 0으로 보고 표시한다', () => {
     const { volumes } = collect({ entries: entries.filter((e) => e.kind !== 'COUNT') })
     expect(volumes).toMatchObject({ stockStartKg: 0, stockEndKg: 0, hasCounts: false, productionKg: 15_000 })
@@ -99,6 +116,18 @@ describe('collectOperation (월간 위탁운영 물량·가동)', () => {
     expect(uptime.stops[0].to).toBe('')
   })
 
+  it('여러 요청이 겹친 시간은 정지 시간에 한 번만 센다 (설비별 줄은 그대로)', () => {
+    const overlap = [request('R-1'), request('R-8', { machineId: 'EQ-02', requestedAt: '2026-12-15T06:00:00.000Z', completedAt: '2026-12-15T18:00:00.000Z' })]
+    const { uptime } = collect({ requests: overlap })
+    expect(uptime.stops.map((s) => s.hours)).toEqual([4, 4])
+    expect(uptime.downHours).toBe(6) // 00:00~18:00 = 18h × 8/24
+  })
+
+  it('그달 날 수를 담는다 (운영 일수 상한)', () => {
+    expect(collect().uptime.calendarDays).toBe(31)
+    expect(collect({ from: '2026-11-01', to: '2026-11-30' }).uptime.calendarDays).toBe(30)
+  })
+
   it('반입 기록이 없는 달은 운영 일수를 그달 날 수로 둔다', () => {
     expect(collect({ entries: [] }).uptime.operatingDays).toBe(31)
   })
@@ -116,7 +145,26 @@ describe('applyUptime (보고서에서 가동 시간 고치기)', () => {
     expect(result.ok).toBe(true)
     expect(result.value).toMatchObject({ operatingDays: 25, hoursPerDay: 16, plannedHours: 400, downHours: 20, edited: true })
     expect(result.value.rate).toBeCloseTo(0.95)
+  })
+
+  it('하루 가동 시간을 바꾸면 정지 내역의 시간도 그 비율로 바꾸고, 정지 시간을 그대로 두었으면 함께 바꾼다', () => {
+    const result = applyUptime(base, { operatingDays: '2', hoursPerDay: '16', downHours: '16' })
+    expect(result.value.stops.map((s) => s.hours)).toEqual([8, 8, 16])
+    expect(result.value).toMatchObject({ plannedHours: 32, downHours: 32 })
+  })
+
+  it('하루 가동 시간이 같으면 정지 내역은 그대로 둔다', () => {
+    const result = applyUptime(base, { operatingDays: '3', hoursPerDay: '8', downHours: '10' })
     expect(result.value.stops).toBe(base.stops)
+    expect(result.value.downHours).toBe(10)
+  })
+
+  it('운영 일수는 그달 날 수를 넘을 수 없다 (11월 31일 거부, 예전 초안은 31일까지)', () => {
+    const november = collect({ from: '2026-11-01', to: '2026-11-30' }).uptime
+    expect(applyUptime(november, { operatingDays: '31', hoursPerDay: '8', downHours: '0' }).error).toContain('0~30')
+    const { calendarDays, ...old } = base
+    expect(calendarDays).toBe(31)
+    expect(applyUptime(old, { operatingDays: '31', hoursPerDay: '8', downHours: '0' }).ok).toBe(true)
   })
 
   it.each([

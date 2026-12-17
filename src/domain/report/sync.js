@@ -40,12 +40,14 @@ const isValidOperation = (op) =>
   isKgTable(op.volumes.byProduct) &&
   isKgTable(op.volumes.byWasteType) &&
   isObject(op.previous) &&
+  typeof op.previous.month === 'string' &&
   ['inKg', 'outKg'].every((k) => Number.isFinite(op.previous[k])) &&
+  isRate(op.previous.recoveryRate ?? null) &&
   isObject(op.uptime) &&
   UPTIME_KEYS.every((k) => Number.isFinite(op.uptime[k])) &&
   isRate(op.uptime.rate) &&
   isObjectList(op.uptime.stops) &&
-  op.uptime.stops.every((s) => Number.isFinite(s.hours))
+  op.uptime.stops.every((s) => Number.isFinite(s.hours) && ['machineName', 'title', 'reason', 'from', 'to'].every((k) => typeof (s[k] ?? '') === 'string'))
 
 // 종류가 없으면 점검 보고서 (예전 보고서). 위탁운영 보고서는 물량·가동 숫자가 있어야 한다.
 const isValidKind = (r) => {

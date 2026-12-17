@@ -29,20 +29,28 @@ const localStartMs = (dateKey) => {
 }
 const daysIn = ({ from, to }) => Math.round((localStartMs(addDays(to, 1)) - localStartMs(from)) / (24 * HOUR_MS))
 
-// 제품별로 그 날짜까지(before: 그 날짜 전까지)의 가장 최근 실사값을 더한다
-const stockAt = (counts, dateKey, before) => {
-  const latest = counts
+// 제품별로 그 날짜까지(before: 그 날짜 전까지)의 가장 최근 실사 기록
+const latestCounts = (counts, dateKey, before) =>
+  counts
     .filter((c) => (before ? toDateKey(c.at) < dateKey : toDateKey(c.at) <= dateKey))
     .reduce((acc, c) => (acc[c.product] && Date.parse(acc[c.product].at) >= Date.parse(c.at) ? acc : { ...acc, [c.product]: c }), {})
-  return Object.values(latest).reduce((sum, c) => sum + c.kg, 0)
+
+const sumKg = (latest, products) => products.reduce((sum, p) => sum + (latest[p]?.kg ?? 0), 0)
+
+// 월초 값이 있는 제품만 야적량 변화에 넣는다 (그달 처음 실사한 제품의 재고가 그달 생산량으로 잡히지 않게)
+const stockChange = (entries, siteId, range) => {
+  const counts = entries.filter((e) => e.kind === 'COUNT' && e.siteId === siteId)
+  const start = latestCounts(counts, range.from, true)
+  const end = latestCounts(counts, range.to, false)
+  const products = Object.keys(start)
+  return { stockStartKg: sumKg(start, products), stockEndKg: sumKg(end, products), hasCounts: products.length > 0 }
 }
 
 const volumesOf = (entries, siteId, range) => {
   const s = summarize(entries, { ...range, siteId })
-  const counts = entries.filter((e) => e.kind === 'COUNT' && e.siteId === siteId)
-  const stockStartKg = stockAt(counts, range.from, true)
-  const stockEndKg = stockAt(counts, range.to, false)
-  const productionKg = s.recoveryKg + stockEndKg - stockStartKg
+  const { stockStartKg, stockEndKg, hasCounts } = stockChange(entries, siteId, range)
+  // 야적량이 출하보다 많이 줄면(실사 오차) 음수가 되므로 0으로 둔다
+  const productionKg = Math.max(0, s.recoveryKg + stockEndKg - stockStartKg)
   return {
     inKg: s.inKg,
     processedKg: s.inKg, // 그달 반입한 폐기물은 그달 처리한 것으로 본다
@@ -55,7 +63,7 @@ const volumesOf = (entries, siteId, range) => {
     byWasteType: s.byWasteType,
     stockStartKg,
     stockEndKg,
-    hasCounts: counts.some((c) => toDateKey(c.at) <= range.to),
+    hasCounts,
     productionKg,
     reductionRate: s.inKg > 0 ? 1 - (productionKg + s.residueKg) / s.inKg : null,
   }
@@ -83,20 +91,39 @@ const stopsOf = ({ requests, masters, siteId, range, hoursPerDay, now }) => {
       reason: STOP_REASONS[r.priority] ?? STOP_REASONS[r.completion?.result] ?? '',
       from: new Date(from).toISOString(),
       to: r.completedAt ? new Date(to).toISOString() : '',
+      endMs: to,
       hours: round1(((to - from) / HOUR_MS) * (hoursPerDay / 24)),
     }))
 }
 
+// 겹치는 정지 구간을 합쳐 달력 시간(ms)을 센다 (같은 시간에 여러 요청이 있어도 한 번만)
+const unionMs = (stops) =>
+  stops
+    .map((s) => ({ from: Date.parse(s.from), to: s.to ? Date.parse(s.to) : s.endMs }))
+    .sort((a, b) => a.from - b.from)
+    .reduce((acc, i) => {
+      const last = acc.at(-1)
+      return last && i.from <= last.to ? [...acc.slice(0, -1), { ...last, to: Math.max(last.to, i.to) }] : [...acc, i]
+    }, [])
+    .reduce((sum, i) => sum + (i.to - i.from), 0)
+
 const uptimeRate = (plannedHours, downHours) => (plannedHours > 0 ? Math.max(0, (plannedHours - downHours) / plannedHours) : null)
+
+const countLoadDays = (entries, siteId, range) => {
+  const inRange = (e) => e.kind === 'IN' && e.siteId === siteId && toDateKey(e.at) >= range.from && toDateKey(e.at) <= range.to
+  return new Set(entries.filter(inRange).map((e) => toDateKey(e.at))).size
+}
 
 const uptimeOf = (args) => {
   const { entries, siteId, range, hoursPerDay } = args
-  const loadDays = new Set(entries.filter((e) => e.kind === 'IN' && e.siteId === siteId && toDateKey(e.at) >= range.from && toDateKey(e.at) <= range.to).map((e) => toDateKey(e.at))).size
-  const operatingDays = loadDays > 0 ? loadDays : daysIn(range)
-  const stops = stopsOf(args)
+  const loadDays = countLoadDays(entries, siteId, range)
+  const calendarDays = daysIn(range)
+  const operatingDays = loadDays > 0 ? loadDays : calendarDays
+  const timed = stopsOf(args)
+  const stops = timed.map(({ endMs, ...s }) => s)
   const plannedHours = operatingDays * hoursPerDay
-  const downHours = Math.min(plannedHours, round1(stops.reduce((sum, s) => sum + s.hours, 0)))
-  return { operatingDays, hoursPerDay, plannedHours, downHours, rate: uptimeRate(plannedHours, downHours), stops, edited: false }
+  const downHours = Math.min(plannedHours, round1((unionMs(timed) / HOUR_MS) * (hoursPerDay / 24)))
+  return { operatingDays, calendarDays, hoursPerDay, plannedHours, downHours, rate: uptimeRate(plannedHours, downHours), stops, edited: false }
 }
 
 // entries: 취소를 뺀 장부 기록(activeEntries), requests: 점검 요청(foldRequests), masters: { sites, machines }
@@ -118,18 +145,24 @@ const NUMBER = /^\d+(\.\d+)?$/
 const toNumber = (value) => (NUMBER.test(String(value ?? '').trim()) ? Number(String(value).trim()) : NaN)
 
 // 보고서 초안에서 사람이 고친 운영 일수·하루 가동 시간·정지 시간으로 가동률을 다시 계산한다
+// 하루 가동 시간이 바뀌면 정지 시간(그대로 둔 경우)과 정지 내역도 같은 비율로 바꾼다.
+// 운영 일수 상한은 그달 날 수 (그 값이 없는 예전 초안은 31일).
 export const applyUptime = (uptime, changes) => {
   const days = toNumber(changes.operatingDays)
   const perDay = toNumber(changes.hoursPerDay)
-  const down = toNumber(changes.downHours)
-  if (!Number.isInteger(days) || days < 0 || days > UPTIME_LIMITS.maxDays) return { ok: false, error: `운영 일수는 0~${UPTIME_LIMITS.maxDays} 사이 정수로 입력하세요.` }
+  const typedDown = toNumber(changes.downHours)
+  const maxDays = uptime.calendarDays ?? UPTIME_LIMITS.maxDays
+  if (!Number.isInteger(days) || days < 0 || days > maxDays) return { ok: false, error: `운영 일수는 0~${maxDays} 사이 정수로 입력하세요.` }
   if (!(perDay > 0 && perDay <= UPTIME_LIMITS.maxHoursPerDay)) return { ok: false, error: '하루 가동 시간은 0보다 크고 24 이하로 입력하세요.' }
+  const scale = perDay / uptime.hoursPerDay
+  const down = scale !== 1 && round1(typedDown) === uptime.downHours ? round1(typedDown * scale) : typedDown
   const plannedHours = round1(days * perDay)
   if (!(down >= 0 && down <= plannedHours)) return { ok: false, error: `정지 시간은 0~${plannedHours}시간 사이로 입력하세요.` }
-  if (days === uptime.operatingDays && perDay === uptime.hoursPerDay && round1(down) === uptime.downHours) return { ok: true, value: uptime }
+  if (days === uptime.operatingDays && scale === 1 && round1(down) === uptime.downHours) return { ok: true, value: uptime }
+  const stops = scale === 1 ? uptime.stops : uptime.stops.map((s) => ({ ...s, hours: round1(s.hours * scale) }))
   return {
     ok: true,
-    value: { ...uptime, operatingDays: days, hoursPerDay: perDay, plannedHours, downHours: round1(down), rate: uptimeRate(plannedHours, round1(down)), edited: true },
+    value: { ...uptime, operatingDays: days, hoursPerDay: perDay, plannedHours, downHours: round1(down), rate: uptimeRate(plannedHours, round1(down)), stops, edited: true },
   }
 }
 

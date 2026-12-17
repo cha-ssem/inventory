@@ -73,6 +73,6 @@ export const uptimeSection = ({ uptime: u }) => html`<section class="rs-section"
     <thead><tr><th class="num">운영 일수</th><th class="num">하루 가동(시간)</th><th class="num">계획 가동(시간)</th><th class="num">정지(시간)</th><th class="num">가동률</th></tr></thead>
     <tbody><tr><td class="num">${u.operatingDays}</td><td class="num">${u.hoursPerDay}</td><td class="num">${u.plannedHours}</td><td class="num">${u.downHours}</td><td class="num">${formatPercent(u.rate)}</td></tr></tbody>
   </table>
-  <p class="rs-note">${u.edited ? '운영 일수·가동 시간·정지 시간은 사람이 고친 값입니다. ' : '운영 일수는 반입한 날 수, '}정지 시간은 긴급·점검 불가 요청의 요청~완료 시간을 하루 가동 시간 비율로 환산한 값입니다.</p>
+  <p class="rs-note">${u.edited ? '운영 일수·가동 시간·정지 시간은 사람이 고친 값입니다. ' : '운영 일수는 반입한 날 수, '}정지 시간은 긴급·점검 불가 요청의 요청~완료 시간을 하루 가동 시간 비율로 환산한 값입니다. 여러 요청이 겹친 시간은 한 번만 세고, 취소된 요청은 뺍니다.</p>
   ${stopsTable(u.stops)}
 </section>`
