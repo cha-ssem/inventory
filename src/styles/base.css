@@ -210,6 +210,11 @@ main {
     height: 0;
   }
 
+  /* 휴대폰에서는 「현장점검 대시보드」를 「현장점검」으로 줄여 확장 메뉴가 한 줄에 들어가게 (읽어 주는 이름은 aria-label로 그대로) */
+  .nav-extra {
+    display: none;
+  }
+
   main {
     padding: 1rem 1rem 3rem;
   }

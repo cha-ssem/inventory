@@ -130,7 +130,7 @@ test('확장 메뉴·화면·부품은 기존 입출고와 구별해서 보이�
   await loadInspectionSample(page)
   await expect(page.locator('.app-nav')).not.toContainText('영풍')
   await expect(page.locator('body')).not.toContainText('영풍')
-  await expect(page.locator('.app-nav a.nav-fac')).toHaveText(['현장점검 대시보드', '시설 현황', '모니터링', '보고서'])
+  await expect(page.locator('.app-nav a.nav-fac')).toHaveText(['현장점검 대시보드', '시설 현황', '모니터링', '반입·출하', '보고서'])
   await expect(page.locator('.fac-panel .section-tag')).toBeVisible()
 
   await page.goto('/#/inspections')

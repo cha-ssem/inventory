@@ -9,6 +9,7 @@ import { createSyncClient } from './sync/client.js'
 import { SYNC_KEYS, createSyncEngine } from './sync/engine.js'
 import { createInspectionChannel } from './sync/inspectionChannel.js'
 import { createReportChannel } from './sync/reportChannel.js'
+import { createLedgerChannel } from './sync/ledgerChannel.js'
 import { closeActiveModal, toast } from './ui/feedback.js'
 import { renderSyncBadge } from './ui/components/syncBadge.js'
 import { renderDashboard } from './ui/views/dashboard.js'
@@ -16,6 +17,9 @@ import { renderHistory } from './ui/views/historyView.js'
 import { renderInspectionDetail } from './ui/views/inspectionDetail.js'
 import { renderInspections } from './ui/views/inspectionsView.js'
 import { renderFacilities } from './ui/views/facilitiesView.js'
+import { renderLedger } from './ui/views/ledgerView.js'
+import { createLedgerStore, LEDGER_STORAGE_KEY } from './data/ledgerStore.js'
+import { isValidLedgerState, normalizeLedgerState } from './domain/ledger/validation.js'
 import { renderLabels } from './ui/views/labelsView.js'
 import { renderMonitor } from './ui/views/monitorView.js'
 import { renderReportEditor } from './ui/views/reportEditor.js'
@@ -41,6 +45,7 @@ const routes = {
   '/inspections': renderInspections,
   '/inspection': renderInspectionDetail,
   '/facilities': renderFacilities,
+  '/ledger': renderLedger,
   '/monitor': renderMonitor,
   '/reports': renderReports,
   '/report': renderReportEditor,
@@ -50,7 +55,7 @@ const routes = {
 const NAV_PARENT = { '/labels': '/parts', '/inbound-ocr': '/inbound', '/inspection': '/inspections', '/report': '/reports' }
 
 // 확장 화면(현장점검·모니터링): 강조 색을 바꿔 기존 입출고 화면과 구별한다 (styles/inspection.css)
-const FACILITY_ROUTES = new Set(['/inspections', '/inspection', '/facilities', '/monitor', '/reports', '/report'])
+const FACILITY_ROUTES = new Set(['/inspections', '/inspection', '/facilities', '/ledger', '/monitor', '/reports', '/report'])
 
 const parseHash = () => {
   const [path, search = ''] = (window.location.hash.slice(1) || '/').split('?')
@@ -89,6 +94,18 @@ const start = () => {
     isConnected: () => Boolean(engineRef.sync?.getConfig()),
     requestSync: () => engineRef.sync?.requestSync(),
   })
+  // 반입·출하 장부: 시설은 현장점검의 현장을 함께 쓰고, 같은 연결로 점검 다음에 동기화한다
+  const ledger = createLedgerStore({
+    storage: createStorage(backend, LEDGER_STORAGE_KEY, isValidLedgerState, normalizeLedgerState),
+    getSites: () => inspection.getState().sites,
+    onLocalChange: (change) => engineRef.ledgerChannel?.recordLocalChange(change),
+  })
+  const ledgerChannel = createLedgerChannel({
+    store: ledger,
+    kv: backend,
+    isConnected: () => Boolean(engineRef.sync?.getConfig()),
+    requestSync: () => engineRef.sync?.requestSync(),
+  })
   const reports = createReportStore({
     storage: createStorage(backend, REPORT_STORAGE_KEY, isValidReportState, normalizeReportState),
     onLocalChange: (report) => engineRef.reportChannel?.recordLocalChange(report),
@@ -100,8 +117,8 @@ const start = () => {
     isConnected: () => Boolean(engineRef.sync?.getConfig()),
     requestSync: () => engineRef.sync?.requestSync(),
   })
-  const sync = createSyncEngine({ store, kv: backend, createClient: (config) => createSyncClient(config), channels: [inspectionChannel, reportChannel] })
-  Object.assign(engineRef, { sync, inspectionChannel, reportChannel })
+  const sync = createSyncEngine({ store, kv: backend, createClient: (config) => createSyncClient(config), channels: [inspectionChannel, ledgerChannel, reportChannel] })
+  Object.assign(engineRef, { sync, inspectionChannel, ledgerChannel, reportChannel })
   const app = document.getElementById('app')
   let cleanup = null
 
@@ -115,7 +132,7 @@ const start = () => {
     highlightNav(path)
     document.body.dataset.section = FACILITY_ROUTES.has(path) ? 'facility' : 'inventory'
     try {
-      cleanup = routes[path](view, { store, inspection, reports, sync, query, navigate }) || null
+      cleanup = routes[path](view, { store, inspection, ledger, reports, sync, query, navigate }) || null
     } catch (error) {
       console.error('화면을 그리지 못했습니다:', error)
       view.textContent = '화면을 표시하는 중 문제가 생겼습니다. 새로고침해 주세요.'
@@ -130,6 +147,7 @@ const start = () => {
     if (event.key === STORAGE_KEY || event.key === null) store.reload()
     if (event.key === INSPECTION_STORAGE_KEY || event.key === null) inspection.reload()
     if (event.key === REPORT_STORAGE_KEY || event.key === null) reports.reload()
+    if (event.key === LEDGER_STORAGE_KEY || event.key === null) ledger.reload()
     if ([...Object.values(SYNC_KEYS), ...sync.channelKeys()].includes(event.key)) renderSyncBadge(sync.getStatus())
   })
   render()
