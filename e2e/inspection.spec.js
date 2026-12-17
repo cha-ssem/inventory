@@ -130,7 +130,7 @@ test('확장 메뉴·화면·부품은 기존 입출고와 구별해서 보이�
   await loadInspectionSample(page)
   await expect(page.locator('.app-nav')).not.toContainText('영풍')
   await expect(page.locator('body')).not.toContainText('영풍')
-  await expect(page.locator('.app-nav a.nav-fac')).toHaveText(['현장점검 대시보드', '모니터링', '보고서'])
+  await expect(page.locator('.app-nav a.nav-fac')).toHaveText(['현장점검 대시보드', '시설 현황', '모니터링', '보고서'])
   await expect(page.locator('.fac-panel .section-tag')).toBeVisible()
 
   await page.goto('/#/inspections')
@@ -175,3 +175,10 @@ for (const width of [1280, 1024, 800]) {
     lines.forEach((n) => expect(n).toBe(1))
   })
 }
+
+test('시설 현황에서 넘어온 현장 필터는 현장 데이터가 나중에 들어와도 적용된다', async ({ page }) => {
+  await page.goto('/#/inspections?site=ST-02')
+  await loadInspectionSample(page)
+  await page.goto('/#/inspections?site=ST-02')
+  await expect(page.getByLabel('현장', { exact: true })).toHaveValue('ST-02')
+})

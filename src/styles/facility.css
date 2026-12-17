@@ -1,0 +1,150 @@
+/* 시설 현황 (확장 기능): 시설 하나를 카드 한 장으로 */
+.fac-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(340px, 1fr));
+  gap: 1rem;
+}
+
+.fac-card {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  padding: 1rem 1.1rem;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-top: 5px solid var(--in);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
+}
+
+.fac-card.level-WARN {
+  border-top-color: var(--warning);
+}
+
+.fac-card.level-DANGER {
+  border-top-color: var(--danger);
+}
+
+.fac-card-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+
+.fac-card-head h2 {
+  font-size: 1.05rem;
+  word-break: keep-all;
+}
+
+.fac-card-head p {
+  font-size: 0.85rem;
+}
+
+/* 신호등 배지 */
+.fac-level {
+  flex-shrink: 0;
+  padding: 0.2rem 0.6rem;
+  border-radius: 999px;
+  font-size: 0.8rem;
+  font-weight: 700;
+  white-space: nowrap;
+  color: var(--in);
+  background: var(--in-soft);
+}
+
+.level-WARN .fac-level {
+  color: var(--warning);
+  background: var(--warning-soft);
+}
+
+.level-DANGER .fac-level {
+  color: var(--danger);
+  background: var(--danger-soft);
+}
+
+.fac-machines {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+}
+
+.fac-machine {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 0.25rem 0.75rem;
+  padding: 0.45rem 0.65rem;
+  font-size: 0.9rem;
+}
+
+.fac-machine + .fac-machine {
+  border-top: 1px solid var(--border);
+}
+
+.fac-machine-state {
+  font-weight: 600;
+  color: var(--in);
+}
+
+.fac-machine.is-open .fac-machine-state {
+  color: var(--warning);
+}
+
+.fac-machine.is-alert {
+  background: var(--danger-soft);
+}
+
+.fac-machine.is-alert .fac-machine-state {
+  color: var(--danger);
+}
+
+.fac-none {
+  font-size: 0.9rem;
+}
+
+.fac-lines {
+  display: grid;
+  gap: 0.35rem;
+  margin: 0;
+  font-size: 0.9rem;
+}
+
+.fac-lines div {
+  display: grid;
+  grid-template-columns: 4.4rem 1fr;
+  gap: 0.5rem;
+}
+
+.fac-lines .nowrap {
+  white-space: nowrap;
+}
+
+.fac-lines dt {
+  color: var(--text-muted);
+  font-weight: 600;
+}
+
+.fac-lines dd {
+  margin: 0;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.fac-actions {
+  display: flex;
+  gap: 0.5rem;
+  margin-top: auto;
+}
+
+.fac-unassigned {
+  margin-top: 1rem;
+}
+
+@media (max-width: 720px) {
+  .fac-grid {
+    grid-template-columns: 1fr;
+  }
+}

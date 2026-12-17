@@ -56,6 +56,8 @@ const siteOptions = (sites, selected) => html`${option('', '전체 현장', sele
 
 export const renderInspections = (container, { inspection, query, navigate }) => {
   const initialStatus = query.get('status') || 'open'
+  // 시설 현황 카드에서 넘어오면 그 현장으로 걸러 보여 준다 (처음 한 번만)
+  let initialSite = query.get('site') || ''
   setHtml(
     container,
     html`${sectionBanner()}<div class="page-head">
@@ -89,7 +91,9 @@ export const renderInspections = (container, { inspection, query, navigate }) =>
     const hasData = state.sites.length > 0
     form.hidden = !hasData
     newButton.hidden = !hasData
-    const selectedSite = form.elements.siteId.value
+    const selectedSite = form.elements.siteId.value || initialSite
+    // 현장이 아직 없으면(시트 동기화 전) 다음 그리기 때 다시 적용한다
+    if (hasData) initialSite = ''
     setHtml(form.elements.siteId, siteOptions(state.sites, selectedSite))
     if (!hasData) {
       setHtml(qs(container, '.stats-slot'), '')

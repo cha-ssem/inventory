@@ -23,6 +23,11 @@ export const isSameLocalDay = (a, b) => {
   return key !== '' && key === toDateKey(b)
 }
 
+export const isSameLocalMonth = (a, b) => {
+  const key = toDateKey(a).slice(0, 7)
+  return key !== '' && key === toDateKey(b).slice(0, 7)
+}
+
 export const addDays = (dateKey, days) => {
   const [y, m, d] = dateKey.split('-').map(Number)
   return keyOf(new Date(y, m - 1, d + days))

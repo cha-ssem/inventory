@@ -15,6 +15,7 @@ import { renderDashboard } from './ui/views/dashboard.js'
 import { renderHistory } from './ui/views/historyView.js'
 import { renderInspectionDetail } from './ui/views/inspectionDetail.js'
 import { renderInspections } from './ui/views/inspectionsView.js'
+import { renderFacilities } from './ui/views/facilitiesView.js'
 import { renderLabels } from './ui/views/labelsView.js'
 import { renderMonitor } from './ui/views/monitorView.js'
 import { renderReportEditor } from './ui/views/reportEditor.js'
@@ -39,6 +40,7 @@ const routes = {
   '/labels': renderLabels,
   '/inspections': renderInspections,
   '/inspection': renderInspectionDetail,
+  '/facilities': renderFacilities,
   '/monitor': renderMonitor,
   '/reports': renderReports,
   '/report': renderReportEditor,
@@ -48,7 +50,7 @@ const routes = {
 const NAV_PARENT = { '/labels': '/parts', '/inbound-ocr': '/inbound', '/inspection': '/inspections', '/report': '/reports' }
 
 // 확장 화면(현장점검·모니터링): 강조 색을 바꿔 기존 입출고 화면과 구별한다 (styles/inspection.css)
-const FACILITY_ROUTES = new Set(['/inspections', '/inspection', '/monitor', '/reports', '/report'])
+const FACILITY_ROUTES = new Set(['/inspections', '/inspection', '/facilities', '/monitor', '/reports', '/report'])
 
 const parseHash = () => {
   const [path, search = ''] = (window.location.hash.slice(1) || '/').split('?')

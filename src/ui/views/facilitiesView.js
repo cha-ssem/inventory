@@ -1,0 +1,134 @@
+import { formatDateTime } from '../../domain/dates.js'
+import { FACILITY_LEVELS, buildFacilityOverview, unplacedMachines } from '../../domain/inspection/facilityOverview.js'
+import { MACHINE_MODELS, SECTORS } from '../../domain/inspection/constants.js'
+import { formatNumber, html, qs, setHtml } from '../dom.js'
+import { option, resultBadge, sectionBanner } from '../inspectionFormat.js'
+
+// 시설(현장)별 통합 현황: 시설 하나를 카드 한 장으로, 문제가 있는 시설이 위로 온다
+const MACHINE_STATE = {
+  ALERT: { label: '이상 감지', cls: 'is-alert' },
+  OPEN: { label: '점검 요청 있음', cls: 'is-open' },
+  OK: { label: '정상', cls: 'is-ok' },
+}
+
+const NO_DATA = html`<section class="panel"><div class="empty">
+  등록된 현장이 없습니다. <a href="#/settings">설정 → 폐기물 처리 설비 현장점검 샘플</a>에서 샘플을 불러오세요.
+</div></section>`
+
+const machineRow = (m) => {
+  const st = MACHINE_STATE[m.state]
+  const detail = m.alerts.length > 0 ? m.alerts.join(', ') : st.label
+  return html`<li class="fac-machine ${st.cls}" data-machine-id="${m.machineId}">
+    <span class="fac-machine-name">${m.name} <span class="muted">${MACHINE_MODELS[m.model] ?? m.model}</span></span>
+    <span class="fac-machine-state">${m.state === 'ALERT' ? '이상: ' : ''}${detail}</span>
+  </li>`
+}
+
+const machinesBlock = (machines) =>
+  machines.length === 0
+    ? html`<p class="muted fac-none">배치된 설비 없음</p>`
+    : html`<ul class="fac-machines">${machines.map(machineRow)}</ul>`
+
+const openLine = (c) =>
+  html`<span data-testid="fac-open">열린 요청 <strong>${formatNumber(c.open)}</strong></span>${c.high > 0 ? html` <span class="badge badge-pr-HIGH">긴급 ${formatNumber(c.high)}</span>` : ''}${
+    c.inProgress > 0 ? html` <span class="muted">· 점검 중 ${formatNumber(c.inProgress)}</span>` : ''
+  }`
+
+const lastLine = (last) =>
+  last
+    ? html`<a href="#/inspection?id=${encodeURIComponent(last.requestId)}">${last.title}</a> <span class="muted nowrap">${formatDateTime(last.completedAt)}</span> ${last.result ? resultBadge(last.result) : ''}`
+    : html`<span class="muted">완료한 점검 없음</span>`
+
+const partLine = ({ kinds, needsCheck }) => {
+  if (kinds === 0) return html`<span class="muted">부품 출고 요청 없음</span>`
+  return html`부품 출고 요청 ${formatNumber(kinds)}종${needsCheck > 0 ? html` <span class="badge badge-low">재고 확인 ${formatNumber(needsCheck)}종</span>` : ''}`
+}
+
+const card = (c) => html`<article class="fac-card level-${c.level}" data-site-id="${c.siteId}">
+  <header class="fac-card-head">
+    <div>
+      <h2>${c.name}</h2>
+      <p class="muted">${SECTORS[c.sector] ?? c.sector}${c.region ? html` · ${c.region}` : ''}</p>
+    </div>
+    <span class="fac-level">${FACILITY_LEVELS[c.level]}</span>
+  </header>
+  ${machinesBlock(c.machines)}
+  <dl class="fac-lines">
+    <div><dt>점검</dt><dd>${openLine(c)}</dd></div>
+    <div><dt>최근 완료</dt><dd>${lastLine(c.lastCompleted)}</dd></div>
+    <div><dt>부품</dt><dd>${partLine(c.partRequest)}</dd></div>
+    <div><dt>이번 달</dt><dd>점검 완료 ${formatNumber(c.month.completed)}건 · 사용 부품 ${formatNumber(c.month.partKinds)}종</dd></div>
+  </dl>
+  <footer class="fac-actions">
+    <a class="btn btn-sm" href="#/inspections?site=${encodeURIComponent(c.siteId)}" aria-label="${c.name} 점검 목록">점검 목록</a>
+    <a class="btn btn-sm" href="#/monitor" aria-label="${c.name} 모니터링">모니터링</a>
+  </footer>
+</article>`
+
+const summary = (cards) => {
+  const count = (level) => cards.filter((c) => c.level === level).length
+  return html`<p class="muted" data-testid="fac-summary">시설 ${formatNumber(cards.length)}곳 · 긴급 요청 있음 ${formatNumber(count('DANGER'))}곳 · 열린 요청 있음 ${formatNumber(count('WARN'))}곳 · 정상 ${formatNumber(count('OK'))}곳</p>`
+}
+
+// 카드에 나오지 않는 설비 (본사 정비 중이거나, 사용 중지·삭제된 현장에 있는 설비)
+const unassigned = (machines, sites) => {
+  const idle = unplacedMachines(machines, sites)
+  if (idle.length === 0) return ''
+  return html`<p class="muted fac-unassigned" data-testid="fac-unassigned">현장 카드에 없는 설비 ${formatNumber(idle.length)}대 (본사 정비 중 또는 사용 중지 현장): ${idle.map((m) => m.name).join(', ')}</p>`
+}
+
+const NO_ACTIVE = html`<section class="panel"><div class="empty">사용 중인 현장이 없습니다. 현장을 다시 사용하도록 바꾸거나 샘플을 불러오세요.</div></section>`
+
+const overviewOf = (inspection, store) => {
+  const state = inspection.getState()
+  const cards = buildFacilityOverview({
+    sites: state.sites,
+    machines: state.machines,
+    requests: inspection.listRequests(),
+    parts: store.getState().parts,
+    stockMap: store.getStockMap(),
+    now: new Date().toISOString(),
+  })
+  return { state, cards }
+}
+
+export const renderFacilities = (container, { inspection, store }) => {
+  setHtml(
+    container,
+    html`${sectionBanner()}<div class="page-head"><h1>시설 현황</h1></div>
+      <form class="filters fac-filters" onsubmit="return false">
+        <div class="field">
+          <label for="fac-sector">분야</label>
+          <select id="fac-sector" class="input" name="sector">
+            ${option('', '전체 분야', '')}${Object.entries(SECTORS).map(([k, v]) => option(k, v, ''))}
+          </select>
+        </div>
+      </form>
+      <div class="fac-body"></div>`,
+  )
+  const form = qs(container, '.fac-filters')
+  const body = qs(container, '.fac-body')
+
+  const draw = () => {
+    const { state, cards } = overviewOf(inspection, store)
+    form.hidden = cards.length === 0
+    if (cards.length === 0) return setHtml(body, state.sites.length === 0 ? NO_DATA : NO_ACTIVE)
+    const sector = form.elements.sector.value
+    const shown = sector ? cards.filter((c) => c.sector === sector) : cards
+    setHtml(
+      body,
+      html`${summary(cards)}
+        ${shown.length === 0 ? html`<section class="panel"><div class="empty">이 분야의 시설이 없습니다.</div></section>` : html`<div class="fac-grid">${shown.map(card)}</div>`}
+        ${unassigned(state.machines, state.sites)}`,
+    )
+  }
+
+  form.addEventListener('input', draw)
+  draw()
+  const offInspection = inspection.subscribe(draw)
+  const offStore = store.subscribe(draw)
+  return () => {
+    offInspection()
+    offStore()
+  }
+}
