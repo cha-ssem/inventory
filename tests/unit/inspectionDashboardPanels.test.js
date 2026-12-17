@@ -1,45 +1,48 @@
 import { describe, it, expect } from 'vitest'
-import { formatElapsed, frequentMachines, overdueRequests } from '../../src/domain/inspection/dashboardPanels.js'
+import { faultCounts, frequentMachines } from '../../src/domain/inspection/dashboardPanels.js'
 
 const req = (id, over) => ({
   requestId: id, siteId: 'ST-01', machineId: 'EQ-01', title: '모터 과전류', priority: 'MID', status: 'REQUESTED',
   requestedAt: '2026-12-10T00:00:00.000Z', recurCount: 0, ...over,
 })
 
-describe('overdueRequests (조치가 늦은 요청)', () => {
-  const NOW = '2026-12-17T12:00:00.000Z'
+describe('faultCounts (이상 종류별 건수)', () => {
+  const NOW = '2026-12-17T00:00:00.000Z'
+  const requests = [
+    req('1', { source: 'SENSOR', ruleId: 'motor-overcurrent', requestedAt: '2026-12-15T00:00:00.000Z', recurCount: 2 }),
+    req('2', { source: 'SENSOR', ruleId: 'motor-overcurrent', requestedAt: '2026-12-01T00:00:00.000Z', status: 'COMPLETED' }),
+    req('3', { source: 'LOG', ruleId: 'bearing-hot', title: '로그 분석: 베어링 온도 상승 추세', requestedAt: '2026-12-10T00:00:00.000Z' }),
+    req('4', { source: 'SENSOR', ruleId: 'fire', requestedAt: '2026-12-16T00:00:00.000Z', status: 'COMPLETED' }),
+    req('5', { source: 'SENSOR', ruleId: 'fire', status: 'CANCELLED' }), // 취소는 세지 않음
+    req('6', { source: 'SENSOR', ruleId: 'vibration-high', requestedAt: '2026-11-01T00:00:00.000Z' }), // 30일 밖
+    req('7', { source: 'MANUAL', title: '정기 점검', requestedAt: '2026-12-12T00:00:00.000Z' }), // 직접 등록
+    req('8', { source: 'SENSOR', ruleId: 'old-rule', title: '예전 기준', requestedAt: '2026-12-11T00:00:00.000Z' }), // 지금 없는 기준
+  ]
 
-  it('열린 요청만, 긴급 → 보통 → 낮음, 같은 우선순위는 오래 기다린 순, 경과 시간과 함께', () => {
-    const requests = [
-      req('A', { priority: 'MID', requestedAt: '2026-12-16T12:00:00.000Z' }),
-      req('B', { priority: 'MID', requestedAt: '2026-12-10T12:00:00.000Z', status: 'ASSIGNED', assignee: '박점검' }),
-      req('C', { priority: 'HIGH', requestedAt: '2026-12-17T10:00:00.000Z', status: 'IN_PROGRESS' }),
-      req('D', { priority: 'LOW', requestedAt: '2026-12-01T00:00:00.000Z' }),
-      req('E', { status: 'COMPLETED' }),
-      req('F', { status: 'CANCELLED' }),
-    ]
-    const result = overdueRequests({ requests, now: NOW })
-    expect(result.map((o) => o.request.requestId)).toEqual(['C', 'B', 'A', 'D'])
-    expect(result[0].elapsedMs).toBe(2 * 3_600_000)
+  it('센서·로그가 만든 요청을 기준별로 (요청 + 재발생) 센다, 많은 순, 같으면 이름순', () => {
+    const { rows } = faultCounts({ requests, now: NOW })
+    expect(rows.map((r) => [r.ruleId, r.count])).toEqual([
+      ['motor-overcurrent', 4],
+      ['bearing-hot', 1],
+      ['old-rule', 1],
+      ['fire', 1],
+    ])
+    expect(rows[0]).toMatchObject({ label: '모터 과전류', requestCount: 2, recurCount: 2, openCount: 1, priority: 'HIGH' })
   })
 
-  it('요청 시각이 지금보다 뒤면(기기 시계 차이) 경과 0', () => {
-    const [o] = overdueRequests({ requests: [req('A', { requestedAt: '2026-12-18T00:00:00.000Z' })], now: NOW })
-    expect(o.elapsedMs).toBe(0)
+  it('이름은 센서 기준 제목에서 괄호 설명을 뺀 것, 모르는 기준은 요청 제목', () => {
+    const { rows } = faultCounts({ requests, now: NOW })
+    expect(rows.find((r) => r.ruleId === 'bearing-hot').label).toBe('베어링 과열')
+    expect(rows.find((r) => r.ruleId === 'fire').label).toBe('화재(불꽃) 감지')
+    expect(rows.find((r) => r.ruleId === 'old-rule').label).toBe('예전 기준')
   })
-})
 
-describe('formatElapsed', () => {
-  it.each([
-    [0, '방금'],
-    [59_000, '방금'],
-    [40 * 60_000, '40분'],
-    [5 * 3_600_000 + 20 * 60_000, '5시간 20분'],
-    [3 * 3_600_000, '3시간'],
-    [3 * 86_400_000 + 4 * 3_600_000 + 59 * 60_000, '3일 4시간'],
-    [2 * 86_400_000, '2일'],
-  ])('%d ms → %s', (ms, text) => {
-    expect(formatElapsed(ms)).toBe(text)
+  it('직접 등록한 요청은 건수만 따로 돌려준다', () => {
+    expect(faultCounts({ requests, now: NOW }).manualCount).toBe(1)
+  })
+
+  it('기간 안 요청이 없으면 빈 목록', () => {
+    expect(faultCounts({ requests: [], now: NOW })).toEqual({ rows: [], manualCount: 0 })
   })
 })
 

@@ -260,42 +260,66 @@ ul.plain {
 .insp-panels {
   margin-bottom: 1.25rem;
 }
-.overdue-list {
+.fault-list {
   list-style: none;
   margin: 0;
   padding: 0;
   display: grid;
-  gap: 0.6rem;
+  gap: 0.55rem;
 }
-.overdue-item {
-  border-left: 3px solid var(--border);
-  padding: 0.2rem 0 0.2rem 0.75rem;
+.fault-row {
+  display: grid;
+  /* 오른쪽 횟수 칸 너비를 고정해 막대 시작·끝이 줄마다 같게 */
+  grid-template-columns: minmax(7rem, 9.5rem) minmax(0, 1fr) 6.5rem;
+  align-items: center;
+  gap: 0.75rem;
 }
-.overdue-item.pr-HIGH {
-  border-left-color: var(--danger);
-}
-.overdue-item.pr-MID {
-  border-left-color: var(--warning);
-}
-.overdue-head {
+.fault-label {
   display: flex;
   align-items: center;
   gap: 0.4rem;
   font-weight: 600;
+  word-break: keep-all;
 }
-.overdue-meta {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: space-between;
-  gap: 0.15rem 0.75rem;
-  font-size: 0.9rem;
+.fault-dot {
+  width: 0.55rem;
+  height: 0.55rem;
+  border-radius: 50%;
+  flex: none;
+  background: var(--border);
 }
-.overdue-side {
+.fault-track {
+  height: 0.8rem;
+  background: var(--surface-2);
+  border-radius: 999px;
+  overflow: hidden;
+}
+.fault-bar {
+  height: 100%;
+  border-radius: 999px;
+  background: var(--text-muted);
+}
+.fault-dot.pr-HIGH,
+.fault-bar.pr-HIGH {
+  background: var(--danger);
+}
+.fault-dot.pr-MID,
+.fault-bar.pr-MID {
+  background: var(--warning);
+}
+.fault-count {
   white-space: nowrap;
+  text-align: right;
+  min-width: 3rem;
 }
-.overdue-side .unassigned {
-  color: var(--danger);
-  font-weight: 600;
+@media (max-width: 480px) {
+  .fault-row {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+  .fault-track {
+    grid-column: 1 / -1;
+    grid-row: 2;
+  }
 }
 .insp-panels .note {
   font-size: 0.8rem;

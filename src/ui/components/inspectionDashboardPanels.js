@@ -1,28 +1,22 @@
 import { formatDateTime } from '../../domain/dates.js'
-import { FREQUENT_DAYS, PANEL_LIMIT, formatElapsed, frequentMachines, overdueRequests } from '../../domain/inspection/dashboardPanels.js'
+import { FREQUENT_DAYS, faultCounts, frequentMachines } from '../../domain/inspection/dashboardPanels.js'
 import { formatNumber, html } from '../dom.js'
-import { priorityBadge } from '../inspectionFormat.js'
 
-// 현장점검 대시보드의 위 카드 아래 두 칸: 조치가 늦은 요청 · 자주 고장 나는 설비
+// 현장점검 대시보드의 위 카드 아래 두 칸: 이상 종류별 건수 · 자주 고장 나는 설비
 // (입출고 대시보드의 「안전재고 미달 품목」「최근 7일 입출고」 자리)
 
-const nameOf = (list, key, id) => list.find((item) => item[key] === id)?.name ?? id
-
-const overdueItem = ({ request: r, elapsedMs }, { sites, machines }) => html`<li class="overdue-item pr-${r.priority}" data-request-id="${r.requestId}">
-  <div class="overdue-head">${priorityBadge(r.priority)} <a href="#/inspection?id=${encodeURIComponent(r.requestId)}">${r.title}</a></div>
-  <div class="overdue-meta">
-    <span class="muted">${nameOf(sites, 'siteId', r.siteId)} · ${nameOf(machines, 'machineId', r.machineId)}</span>
-    <span class="overdue-side"><b class="elapsed" title="요청 ${formatDateTime(r.requestedAt)}">${formatElapsed(elapsedMs)}</b> · ${r.assignee ? html`<span>${r.assignee}</span>` : html`<span class="unassigned">미배정</span>`}</span>
-  </div>
+const faultBar = (row, max) => html`<li class="fault-row" data-rule-id="${row.ruleId}">
+  <div class="fault-label"><span class="fault-dot pr-${row.priority}" aria-hidden="true"></span>${row.label}</div>
+  <div class="fault-track" title="요청 ${row.requestCount}건 · 재발생 ${row.recurCount}회"><div class="fault-bar pr-${row.priority}" style="width:${Math.max(4, Math.round((row.count / max) * 100))}%"></div></div>
+  <div class="fault-count"><b>${formatNumber(row.count)}회</b>${row.openCount > 0 ? html` <span class="badge badge-low" title="열린 요청">열린 ${formatNumber(row.openCount)}</span>` : ''}</div>
 </li>`
 
-const overduePanel = (overdue, masters) => html`<section class="panel" data-testid="overdue-requests">
-  <div class="panel-head"><h2>조치가 늦은 요청</h2><span class="muted">긴급 → 오래 기다린 순</span></div>
-  ${overdue.length === 0
-    ? html`<div class="empty">열린 점검 요청이 없습니다.</div>`
-    : html`<ul class="overdue-list">${overdue.slice(0, PANEL_LIMIT).map((o) => overdueItem(o, masters))}</ul>
-        ${overdue.length > PANEL_LIMIT ? html`<p class="muted">외 ${overdue.length - PANEL_LIMIT}건 · 아래 목록에서 모두 볼 수 있습니다</p>` : ''}`}
-  <p class="muted note">시간은 요청한 때부터 지금까지입니다.</p>
+const faultPanel = ({ rows, manualCount }) => html`<section class="panel" data-testid="fault-counts">
+  <div class="panel-head"><h2>이상 종류별 건수</h2><span class="muted">최근 ${FREQUENT_DAYS}일</span></div>
+  ${rows.length === 0
+    ? html`<div class="empty">최근 ${FREQUENT_DAYS}일 동안 센서·로그 분석이 감지한 이상이 없습니다.</div>`
+    : html`<ul class="fault-list">${rows.map((row) => faultBar(row, rows[0].count))}</ul>`}
+  <p class="muted note">횟수 = 센서·로그 분석이 만든 점검 요청(취소 제외) + 재발생.${manualCount > 0 ? ` 직접 등록한 요청 ${formatNumber(manualCount)}건은 이상 종류가 없어 빼고 셉니다.` : ''}</p>
 </section>`
 
 const machineRow = (m) => html`<tr data-machine-id="${m.machineId}">
@@ -44,6 +38,6 @@ const frequentPanel = (rows) => html`<section class="panel" data-testid="frequen
 </section>`
 
 export const inspectionDashboardPanels = ({ requests, sites, machines, now }) => html`<div class="grid-2 insp-panels">
-  ${overduePanel(overdueRequests({ requests, now }), { sites, machines })}
+  ${faultPanel(faultCounts({ requests, now }))}
   ${frequentPanel(frequentMachines({ requests, machines, sites, now }))}
 </div>`
