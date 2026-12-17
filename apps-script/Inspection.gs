@@ -3,9 +3,10 @@
  * 입출고 동기화(push·pull)와 같은 연결 토큰·잠금·서식 규칙을 쓰고, 입출고 시트와 리비전은 건드리지 않는다.
  */
 
-var SHEET_SITES = 'sites'
+// _v2: 수중 로봇 시절 탭(sites·robots·insp_events)과 섞이지 않게 새 이름을 쓴다
+var SHEET_SITES = 'sites_v2'
 var SHEET_MACHINES = 'machines'
-var SHEET_INSP_EVENTS = 'insp_events'
+var SHEET_INSP_EVENTS = 'insp_events_v2'
 
 function readSites() {
   return readRows(getSheet(SHEET_SITES, SITE_COLUMNS), SITE_COLUMNS, 0).rows.map(rowToSite)
@@ -52,7 +53,7 @@ function handleInspPush(req) {
     return eventToRow(e, receivedAt)
   }))
   return {
-    ok: true, acceptedIds: plan.acceptedIds, duplicateIds: plan.duplicateIds, rejected: plan.rejected,
+    ok: true, schema: INSP_SCHEMA, acceptedIds: plan.acceptedIds, duplicateIds: plan.duplicateIds, rejected: plan.rejected,
     rejectedMasters: plan.rejectedMasters, total: Math.max(0, eventSheet.getLastRow() - 1),
   }
 }
@@ -66,7 +67,7 @@ function handleInspPull(req) {
   var valid = filterValidEvents(rows.rows.map(rowToEvent))
   var lastRowId = rows.rows.length > 0 ? fromTextCell(rows.rows[rows.rows.length - 1][0]) : readEventIdAt(eventSheet, rows.total)
   return {
-    ok: true, full: full,
+    ok: true, schema: INSP_SCHEMA, full: full,
     sites: filterValidMasters(readSites(), validateIncomingSite),
     machines: filterValidMasters(readMachines(), validateIncomingMachine),
     events: valid.events, invalidCount: valid.invalidCount, total: rows.total, lastRowId: lastRowId,

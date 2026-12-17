@@ -20,6 +20,8 @@ export const createFakeBackend = ({ token = FAKE_TOKEN } = {}) => {
   const db = { parts: [], transactions: [], version: 'v1', revision: 0, online: true, hooks: {}, requests: [], ocrResult: null, ocrFiles: [], mappings: [],
     // 현장점검 시트. inspectionSupported=false면 점검 기능이 없던 예전 배포처럼 응답한다
     sites: [], machines: [], events: [], inspectionSupported: true,
+    // inspectionSchema: 응답에 넣는 데이터 형식 번호. undefined면 형식 번호가 없던 예전(수중 로봇) 배포처럼 응답한다
+    inspectionSchema: gs.INSP_SCHEMA,
     // reportResult: reportDraft 요청에 돌려줄 AI 문단 또는 { ok: false, ... } 오류. reportInputs: 받은 보고서 데이터
     reportResult: null, reportInputs: [],
     // reports: 제출된 보고서 줄 { reportKey, submittedAt, mailStatus }, mails: 보낸 메일, mailFails: 메일 실패 흉내
@@ -76,14 +78,14 @@ export const createFakeBackend = ({ token = FAKE_TOKEN } = {}) => {
       db.sites = upsert(db.sites, plan.siteUpserts)
       db.machines = upsert(db.machines, plan.machineUpserts)
       db.events = [...db.events, ...plan.appendEvents]
-      return { ok: true, acceptedIds: plan.acceptedIds, duplicateIds: plan.duplicateIds, rejected: plan.rejected, rejectedMasters: plan.rejectedMasters, total: db.events.length }
+      return { ok: true, schema: db.inspectionSchema, acceptedIds: plan.acceptedIds, duplicateIds: plan.duplicateIds, rejected: plan.rejected, rejectedMasters: plan.rejectedMasters, total: db.events.length }
     },
     inspPull: (req) => {
       const offset = Number(req.offset) || 0
       const full = gs.needsFullEventPull(offset, req.lastRowId, offset > 0 ? db.events[offset - 1]?.id ?? null : null)
       const valid = gs.filterValidEvents(db.events.slice(full ? 0 : offset))
       return {
-        ok: true, full, sites: db.sites, machines: db.machines, events: valid.events, invalidCount: valid.invalidCount,
+        ok: true, schema: db.inspectionSchema, full, sites: db.sites, machines: db.machines, events: valid.events, invalidCount: valid.invalidCount,
         total: db.events.length, lastRowId: db.events.at(-1)?.id ?? null,
       }
     },

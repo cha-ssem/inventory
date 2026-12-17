@@ -1,5 +1,6 @@
 import faviconUrl from './assets/barcode-logo-black.png'
 import { INSPECTION_STORAGE_KEY, createInspectionStore } from './data/inspectionStore.js'
+import { removeLegacyKeys } from './data/legacyKeys.js'
 import { REPORT_STORAGE_KEY, createReportStore, isValidReportState, normalizeReportState } from './data/reportStore.js'
 import { STORAGE_KEY, createStorage, getBrowserStorageBackend } from './data/storage.js'
 import { createStore } from './data/store.js'
@@ -69,6 +70,7 @@ const highlightNav = (path) => {
 
 const start = () => {
   const backend = getBrowserStorageBackend()
+  removeLegacyKeys(backend)
   const engineRef = {}
   const store = createStore({
     storage: createStorage(backend),

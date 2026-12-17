@@ -1,10 +1,10 @@
 /**
  * 점검 보고서 기기 간 동기화의 순수 로직 (Google API를 쓰지 않음). 단위 테스트: tests/unit/reportSyncServer.test.js
- * 확정·제출한 보고서를 report_store 탭에 보고서 하나당 한 줄(JSON)로 둔다. 사람이 읽는 제출 기록은 reports 탭 그대로.
+ * 확정·제출한 보고서를 report_store_v2 탭(수중 로봇 시절 report_store와 섞이지 않게 새 이름)에 보고서 하나당 한 줄(JSON)로 둔다. 사람이 읽는 제출 기록은 reports 탭 그대로.
  * ReportSubmitLogic.gs의 REPORT_ID·REPORT_ISO_TIME, ReportLogic.gs의 reportFail, Logic.gs의 toCell·fromTextCell을 함께 쓴다.
  */
 
-var SHEET_REPORT_STORE = 'report_store'
+var SHEET_REPORT_STORE = 'report_store_v2'
 // 셀 하나에 5만 자까지라 JSON을 여러 칸에 나눠 담는다 (8칸 × 45,000자)
 var REPORT_STORE_CHUNKS = 8
 var REPORT_STORE_CHUNK_SIZE = 45000

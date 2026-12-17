@@ -75,7 +75,7 @@ describe('inspPush / inspPull', () => {
   it('setup()은 점검 시트도 만든다', () => {
     const { gas } = setup()
     gas.context.setup()
-    expect(Object.keys(gas.sheets)).toEqual(expect.arrayContaining(['sites', 'machines', 'insp_events']))
+    expect(Object.keys(gas.sheets)).toEqual(expect.arrayContaining(['sites_v2', 'machines', 'insp_events_v2']))
   })
 
   it('모르는 요청은 UNKNOWN_ACTION으로 알린다 (예전 앱·배포 구분용)', () => {

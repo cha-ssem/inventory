@@ -265,6 +265,23 @@ describe('점검 동기화 채널', () => {
     expect(a.channel.pending()).toBeGreaterThan(0)
   })
 
+  it('Apps Script가 다른 데이터 형식(예전 수중 로봇 버전)이면 보낸 기록을 지우지 않고 다시 배포하라고 안내한다', async () => {
+    const server = fakeServer()
+    server.db.inspectionSchema = undefined
+    const a = makeDevice(server)
+    a.inspection.loadSample()
+    expect(await a.engine.connect(CONFIG, 'merge')).toEqual({ ok: true })
+    const status = a.engine.getStatus()
+    expect(status.state).toBe('ok')
+    expect(status.message).toMatch(/다시 배포/)
+    expect(a.channel.pending()).toBeGreaterThan(0)
+    expect(actions(server)).not.toContain('inspPull')
+
+    server.db.inspectionSchema = 2
+    await a.engine.syncNow()
+    expect(a.channel.pending()).toBe(0)
+  })
+
   it('받은 점검 데이터를 저장하지 못하면 받은 위치를 옮기지 않는다', async () => {
     const server = fakeServer()
     const a = makeDevice(server)
@@ -308,7 +325,7 @@ describe('점검 동기화 채널', () => {
     await a.engine.connect(CONFIG, 'merge')
     server.fetchImpl.mockImplementation(async (url, init) => {
       const { action } = JSON.parse(init.body)
-      if (action === 'inspPull') return { ok: true, json: async () => ({ ok: true, sites: 'x' }) }
+      if (action === 'inspPull') return { ok: true, json: async () => ({ ok: true, schema: 2, sites: 'x' }) }
       return createFakeBackend({ token: CONFIG.token }).fetchImpl(url, init)
     })
     const status = await a.engine.syncNow()

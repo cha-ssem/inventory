@@ -21,7 +21,7 @@ const setup = (properties = {}) => {
     pull: (sinceRev) => gas.post({ action: 'reportPull', token: TOKEN, sinceRev }),
   }
 }
-const dataRows = (gas) => gas.sheets.report_store.cells.slice(1).filter((r) => r.length > 0)
+const dataRows = (gas) => gas.sheets.report_store_v2.cells.slice(1).filter((r) => r.length > 0)
 
 describe('reportPush·reportPull 요청', () => {
   it('올린 보고서를 그대로 돌려준다 (수식처럼 보이는 글도 그대로)', () => {
@@ -82,7 +82,7 @@ describe('reportPush·reportPull 요청', () => {
   it('시트에서 손으로 깨뜨린 줄은 받지 않고 개수만 알린다', () => {
     const { gas, push, pull } = setup()
     push([report()])
-    gas.sheets.report_store.cells[1][6] = '~{깨짐'
+    gas.sheets.report_store_v2.cells[1][6] = '~{깨짐'
     expect(pull(0)).toMatchObject({ ok: true, reports: [], invalidCount: 1, rev: 1 })
   })
 
@@ -103,10 +103,10 @@ describe('reportPush·reportPull 요청', () => {
     const { gas, push, pull } = setup()
     push([report()])
     // 다음 push가 줄(rev 2)만 쓰고 속성을 못 올린 채 실패한 상태
-    const row = [...gas.sheets.report_store.cells[1]]
+    const row = [...gas.sheets.report_store_v2.cells[1]]
     row[0] = 'rp-left'
     row[5] = 2
-    gas.sheets.report_store.cells.push(row)
+    gas.sheets.report_store_v2.cells.push(row)
     expect(pull(1)).toMatchObject({ reports: [], rev: 1 }) // 속성에 올라가지 않은 줄은 아직 주지 않는다
     expect(push([report({ reportId: 'rp-new' })]).rev).toBe(3)
     const pulled = pull(1)

@@ -33,6 +33,12 @@ describe('createSimulation / advance', () => {
     })
   })
 
+  it('현장에 설비가 많아도 정상일 때는 과전류 기준을 넘지 않는다', () => {
+    const many = Array.from({ length: 24 }, (_, i) => ({ machineId: `EQ-${String(i + 10)}`, model: 'IS', siteId: 'ST-01' }))
+    const sim = run(createSimulation(many, 11), 40)
+    Object.values(sim.history).forEach((metrics) => expect(findViolations('IS', metrics)).toEqual([]))
+  })
+
   it('같은 seed면 같은 값을 만든다', () => {
     expect(run(createSimulation(machines, 3), 10)).toEqual(run(createSimulation(machines, 3), 10))
   })
@@ -104,5 +110,12 @@ describe('이상 넣기', () => {
     expect(findViolations('SH', sim.history['EQ-01']).map((f) => f.rule.metric)).toContain('bladeWear')
     sim = advance(clearAnomaly(sim, 'EQ-01'))
     expect(sim.history['EQ-01'].bladeWear.at(-1)).toBeLessThan(10)
+  })
+
+  it('칼날 급마모로 기준을 넘긴 뒤 다른 이상을 넣어도, 교체(정상화) 전에는 마모도가 내려가지 않는다', () => {
+    let sim = run(injectAnomaly(createSimulation(machines, 5), 'EQ-01', 'bladeWearFast'), 8)
+    const worn = sim.history['EQ-01'].bladeWear.at(-1)
+    sim = run(injectAnomaly(sim, 'EQ-01', 'jam'), 3)
+    expect(sim.history['EQ-01'].bladeWear.at(-1)).toBeGreaterThanOrEqual(worn)
   })
 })

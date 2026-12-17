@@ -6,6 +6,9 @@
 var SITE_COLUMNS = ['siteId', 'name', 'sector', 'region', 'contact', 'active', 'createdAt', 'updatedAt']
 var MACHINE_COLUMNS = ['machineId', 'model', 'name', 'serial', 'siteId', 'active', 'createdAt', 'updatedAt']
 var EVENT_COLUMNS = ['id', 'requestId', 'type', 'at', 'actor', 'payload', 'receivedAt']
+// 데이터 형식 번호. 클라이언트(src/sync/inspectionChannel.js의 INSPECTION_SCHEMA)와 같아야 기록을 주고받는다.
+// 2: 폐기물 처리 설비(machineId, EQ-) 형식. 번호가 다르면 클라이언트는 보낼 기록을 지우지 않고 다시 배포하라고 안내한다.
+var INSP_SCHEMA = 2
 var INSP_SECTORS = { OPERATION: true, SRF: true, CLEANUP: true, DELIVERY: true }
 var INSP_MODELS = { SH: true, IS: true, DR: true, MS: true }
 var INSP_EVENT_TYPES = { REQUEST: true, ASSIGN: true, START: true, COMPLETE: true, CANCEL: true, RECUR: true }

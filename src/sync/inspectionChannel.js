@@ -17,6 +17,10 @@ const MASTERS = [
   ['machines', 'machineId'],
 ]
 const BATCH_SIZE = 500
+// 서버(apps-script/InspectionLogic.gs의 INSP_SCHEMA)와 같은 데이터 형식 번호. 다르면 예전 배포로 보고 기록을 지우지 않는다
+export const INSPECTION_SCHEMA = 2
+const isOtherSchema = (result) => result.schema !== INSPECTION_SCHEMA
+
 const UNSUPPORTED_NOTICE = '점검 기록은 아직 시트에 올리지 못했습니다. Apps Script를 최신 버전으로 다시 배포하세요.'
 
 const outboxSize = (box) => box.sites.length + box.machines.length + box.events.length
@@ -87,6 +91,8 @@ export const createInspectionChannel = ({ store, kv, isConnected, requestSync })
       const result = await client.request('inspPush', batch)
       if (!isCurrent()) return ABORTED
       if (!result.ok) return isUnsupported(result) ? { ok: true, unsupported: true } : result
+      // 형식이 다른 서버는 기록을 처리하지 못했을 수 있으므로 보낼 목록을 그대로 둔다
+      if (isOtherSchema(result)) return { ok: true, unsupported: true }
       assertShape(Array.isArray(result.acceptedIds) && Array.isArray(result.duplicateIds) && Array.isArray(result.rejected), 'inspPush')
       const handled = [...result.acceptedIds, ...result.duplicateIds, ...result.rejected.map((r) => r.id)]
       const after = ackBatch(outbox(), batch, handled)
@@ -105,6 +111,7 @@ export const createInspectionChannel = ({ store, kv, isConnected, requestSync })
     const result = await client.request('inspPull', { offset, lastRowId })
     if (!isCurrent()) return ABORTED
     if (!result.ok) return isUnsupported(result) ? { ok: true, unsupported: true } : result
+    if (isOtherSchema(result)) return { ok: true, unsupported: true }
     assertShape(Array.isArray(result.sites) && Array.isArray(result.machines) && Array.isArray(result.events) && Number.isInteger(result.total), 'inspPull')
 
     const remote = { sites: result.sites.filter(isValidSite), machines: result.machines.filter(isValidMachine), events: result.events.filter(isValidEvent) }

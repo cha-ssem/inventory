@@ -8,6 +8,9 @@ const WEAR_NORMAL_RATE = 0.05
 const WEAR_CEILING = 75 // 정상일 때는 이 위로 올라가지 않는다 (칼날 교체 기준 85%)
 const WEAR_FAST_RATE = 12
 const WEAR_AFTER_REPLACE = 5
+// 설비마다 모터 전류를 조금씩 다르게 (최대 +15A라 정상값이 과전류 기준 150A를 넘지 않는다)
+const CURRENT_OFFSET_STEP = 3
+const CURRENT_OFFSET_SLOTS = 6
 
 // 정상값: [기준, 흔들림 폭]
 const NORMAL = {
@@ -52,10 +55,10 @@ export const createSimulation = (machines, seed = Date.now()) => {
   }
 }
 
-// 칼날 마모도: 조금씩 오르고, 급마모 이상이면 빠르게 오른다
+// 칼날 마모도: 조금씩 오르고, 급마모 이상이면 빠르게 오른다. 이미 정상 범위를 넘었으면 교체(정상화) 전까지 내려가지 않는다
 const nextWear = (level, anomaly) => {
   if (anomaly === 'bladeWearFast') return Math.min(100, level + WEAR_FAST_RATE)
-  return Math.min(WEAR_CEILING, level + WEAR_NORMAL_RATE)
+  return level >= WEAR_CEILING ? level : Math.min(WEAR_CEILING, level + WEAR_NORMAL_RATE)
 }
 
 const readMetric = (metric, { random, anomaly, wear, offset }) => {
@@ -74,7 +77,7 @@ export const advance = (sim) => {
   sim.machines.forEach(({ machineId, model }, index) => {
     const anomaly = sim.anomalies[machineId]
     wear[machineId] = nextWear(sim.wear[machineId], anomaly)
-    const context = { random, anomaly, wear: wear[machineId], offset: index * 5 }
+    const context = { random, anomaly, wear: wear[machineId], offset: (index % CURRENT_OFFSET_SLOTS) * CURRENT_OFFSET_STEP }
     history[machineId] = Object.fromEntries(
       MODEL_METRICS[model].map((metric) => [metric, [...sim.history[machineId][metric], readMetric(metric, context)].slice(-HISTORY_LIMIT)]),
     )
