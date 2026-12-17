@@ -11,7 +11,7 @@ const summary = (state) =>
   `부품 ${formatNumber(state.parts.length)}개 · 입출고 기록 ${formatNumber(state.transactions.length)}건`
 
 // 화면 뼈대는 한 번만 그리고, 데이터 요약만 다시 그린다 (연결 폼 입력값이 지워지지 않도록)
-export const renderSettings = (container, { store, inspection, sync }) => {
+export const renderSettings = (container, { store, inspection, ledger, sync }) => {
   const connected = () => sync?.getStatus().connected
   const storageNote = () =>
     connected()
@@ -101,7 +101,7 @@ export const renderSettings = (container, { store, inspection, sync }) => {
   const unsubscribeSync = sync ? mountSyncPanel(qs(container, '.sync-slot'), { store, sync }) : () => {}
   const unsubscribeNote = sync ? sync.subscribe(draw) : () => {}
   const unsubscribeInspection = inspection
-    ? mountInspectionSamplePanel(qs(container, '.inspection-sample-slot'), { store, inspection, connected })
+    ? mountInspectionSamplePanel(qs(container, '.inspection-sample-slot'), { store, inspection, ledger, connected })
     : () => {}
   return () => {
     unsubscribeInspection()

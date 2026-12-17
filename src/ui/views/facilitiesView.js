@@ -1,4 +1,7 @@
-import { formatDateTime } from '../../domain/dates.js'
+import { formatDateTime, toDateKey } from '../../domain/dates.js'
+import { formatTons } from '../../domain/ledger/entries.js'
+import { summarize } from '../../domain/ledger/summary.js'
+import { formatRate } from '../components/ledgerPanels.js'
 import { FACILITY_LEVELS, buildFacilityOverview, unplacedMachines } from '../../domain/inspection/facilityOverview.js'
 import { MACHINE_MODELS, SECTORS } from '../../domain/inspection/constants.js'
 import { formatNumber, html, qs, setHtml } from '../dom.js'
@@ -44,7 +47,13 @@ const partLine = ({ kinds, needsCheck }) => {
   return html`부품 출고 요청 ${formatNumber(kinds)}종${needsCheck > 0 ? html` <span class="badge badge-low">재고 확인 ${formatNumber(needsCheck)}종</span>` : ''}`
 }
 
-const card = (c, focusId) => html`<article class="fac-card level-${c.level}${c.siteId === focusId ? ' is-focus' : ''}" data-site-id="${c.siteId}" ${c.siteId === focusId ? html`tabindex="-1"` : ''}>
+// 반입·출하 장부의 이번 달 물량 (장부가 없으면 줄을 감춘다)
+const ledgerLine = (month) =>
+  month
+    ? html`<div><dt>물량</dt><dd data-testid="fac-ledger">${month.count === 0 ? html`<span class="muted">이번 달 반입·출하 기록 없음</span>` : html`이번 달 반입 ${formatTons(month.inKg)}톤 · 출하 ${formatTons(month.outKg)}톤 · 회수율 ${formatRate(month.recoveryRate)}`}</dd></div>`
+    : ''
+
+const card = (c, focusId, ledgerMonth) => html`<article class="fac-card level-${c.level}${c.siteId === focusId ? ' is-focus' : ''}" data-site-id="${c.siteId}" ${c.siteId === focusId ? html`tabindex="-1"` : ''}>
   <header class="fac-card-head">
     <div>
       <h2>${c.name}</h2>
@@ -57,6 +66,7 @@ const card = (c, focusId) => html`<article class="fac-card level-${c.level}${c.s
     <div><dt>점검</dt><dd>${openLine(c)}</dd></div>
     <div><dt>최근 완료</dt><dd>${lastLine(c.lastCompleted)}</dd></div>
     <div><dt>부품</dt><dd>${partLine(c.partRequest)}</dd></div>
+    ${ledgerLine(ledgerMonth(c.siteId))}
     <div><dt>이번 달</dt><dd>점검 완료 ${formatNumber(c.month.completed)}건 · 사용 부품 ${formatNumber(c.month.partKinds)}종</dd></div>
   </dl>
   <footer class="fac-actions">
@@ -92,7 +102,7 @@ const overviewOf = (inspection, store) => {
   return { state, cards }
 }
 
-export const renderFacilities = (container, { inspection, store, query }) => {
+export const renderFacilities = (container, { inspection, store, ledger, query }) => {
   // 모니터링의 현장 이름에서 넘어오면 그 시설 카드를 강조하고 보이게 한다 (처음 한 번만 스크롤)
   const focusId = query?.get('site') ?? ''
   let scrolled = false
@@ -116,12 +126,15 @@ export const renderFacilities = (container, { inspection, store, query }) => {
     const { state, cards } = overviewOf(inspection, store)
     form.hidden = cards.length === 0
     if (cards.length === 0) return setHtml(body, state.sites.length === 0 ? NO_DATA : NO_ACTIVE)
+    const today = toDateKey(new Date())
+    const ledgerEntries = ledger?.entries() ?? []
+    const ledgerMonth = (siteId) => (ledgerEntries.length === 0 ? null : summarize(ledgerEntries, { from: `${today.slice(0, 8)}01`, to: today, siteId }))
     const sector = form.elements.sector.value
     const shown = sector ? cards.filter((c) => c.sector === sector) : cards
     setHtml(
       body,
       html`${summary(cards)}
-        ${shown.length === 0 ? html`<section class="panel"><div class="empty">이 분야의 시설이 없습니다.</div></section>` : html`<div class="fac-grid">${shown.map((c) => card(c, focusId))}</div>`}
+        ${shown.length === 0 ? html`<section class="panel"><div class="empty">이 분야의 시설이 없습니다.</div></section>` : html`<div class="fac-grid">${shown.map((c) => card(c, focusId, ledgerMonth))}</div>`}
         ${unassigned(state.machines, state.sites)}`,
     )
     const focused = focusId && !scrolled ? qs(body, '.fac-card.is-focus') : null
@@ -140,8 +153,10 @@ export const renderFacilities = (container, { inspection, store, query }) => {
   draw()
   const offInspection = inspection.subscribe(draw)
   const offStore = store.subscribe(draw)
+  const offLedger = ledger ? ledger.subscribe(draw) : () => {}
   return () => {
     offInspection()
     offStore()
+    offLedger()
   }
 }

@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { toDateKey, formatDateTime, isSameLocalDay, isSameLocalMonth, addDays } from '../../src/domain/dates.js'
+import { toDateKey, formatDateTime, isSameLocalDay, isSameLocalMonth, addDays, toLocalInput, fromLocalInput } from '../../src/domain/dates.js'
 
 describe('dates (Asia/Seoul)', () => {
   it('UTC 시각을 현지 날짜 키로 바꾼다', () => {
@@ -30,5 +30,12 @@ describe('dates (Asia/Seoul)', () => {
   it('날짜에 일수를 더한 날짜 키를 돌려준다', () => {
     expect(addDays('2026-10-04', -7)).toBe('2026-09-27')
     expect(addDays('2026-12-31', 1)).toBe('2027-01-01')
+  })
+
+  it('일시 입력칸(datetime-local) 값과 ISO 사이를 현지 시간으로 바꾼다', () => {
+    expect(toLocalInput('2026-12-16T15:30:00.000Z')).toBe('2026-12-17T00:30')
+    expect(fromLocalInput('2026-12-17T00:30')).toBe('2026-12-16T15:30:00.000Z')
+    expect(fromLocalInput('')).toBe('')
+    expect(fromLocalInput('아무거나')).toBe('')
   })
 })
