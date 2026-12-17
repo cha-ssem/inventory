@@ -56,6 +56,16 @@ function isValidEventId(value) {
   return typeof value === 'string' && EVENT_ID.test(value) && value.length <= INSP_LIMITS.maxId
 }
 
+// 부품 한 줄: 품번과 1 이상의 정수 수량 (완료의 사용 부품, 요청의 필요 부품)
+function isPartLine(u) {
+  return Boolean(u && typeof u.partNo === 'string' && u.partNo && isPositiveInteger(u.qty))
+}
+
+// 요청의 필요 부품(부품 출고 요청)은 없어도 된다 (src/domain/inspection/validation.js와 같은 규칙)
+function isOptionalPartList(list) {
+  return list === undefined || (Array.isArray(list) && list.every(isPartLine))
+}
+
 function isPositiveInteger(v) {
   return typeof v === 'number' && v % 1 === 0 && v >= 1
 }
@@ -63,7 +73,8 @@ function isPositiveInteger(v) {
 // 종류별로 화면이 쓰는 항목이 있는지 본다 (없으면 화면이 그리다 멈춤)
 var PAYLOAD_CHECKS = {
   REQUEST: function (p) {
-    return Boolean(cleanText(p.siteId) && cleanText(p.machineId) && cleanText(p.title)) || '요청에 현장·설비·제목이 없습니다.'
+    if (!(cleanText(p.siteId) && cleanText(p.machineId) && cleanText(p.title))) return '요청에 현장·설비·제목이 없습니다.'
+    return isOptionalPartList(p.requestedParts) || '부품 출고 요청 형식이 올바르지 않습니다.'
   },
   ASSIGN: function (p) {
     return typeof p.assignee === 'string' || '배정에 담당자가 없습니다.'
@@ -72,9 +83,7 @@ var PAYLOAD_CHECKS = {
     return true
   },
   COMPLETE: function (p) {
-    var partsOk = Array.isArray(p.usedParts) && p.usedParts.every(function (u) {
-      return u && typeof u.partNo === 'string' && u.partNo && isPositiveInteger(u.qty)
-    })
+    var partsOk = Array.isArray(p.usedParts) && p.usedParts.every(isPartLine)
     return (typeof p.result === 'string' && partsOk) || '완료 결과나 사용 부품 형식이 올바르지 않습니다.'
   },
   CANCEL: function (p) {

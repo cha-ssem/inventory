@@ -37,6 +37,14 @@ describe('generateInspectionSample', () => {
     })
   })
 
+  it('센서·로그가 만든 요청은 기준 ID와 그 설비 모델의 부품 출고 요청을 담는다', () => {
+    const requests = foldRequests(sample.events)
+    expect(requests.get('RC-R-009')).toMatchObject({ source: 'SENSOR', ruleId: 'dryer-hot', requestedParts: [{ partNo: 'RC-EQ-009', qty: 1 }] })
+    expect(requests.get('RC-R-003')).toMatchObject({ ruleId: 'motor-overcurrent', requestedParts: [{ partNo: 'RC-EQ-001', qty: 1 }, { partNo: 'RC-SP-002', qty: 1 }] })
+    expect(requests.get('RC-R-006')).toMatchObject({ source: 'LOG', ruleId: 'bearing-hot' })
+    expect(requests.get('RC-R-001').requestedParts).toBeUndefined()
+  })
+
   it('보고서 시연을 위해 지난 2주 안에 완료된 점검과, 아직 열린 요청을 함께 담는다', () => {
     const completed = sample.events.filter((e) => e.type === 'COMPLETE')
     expect(completed.length).toBeGreaterThanOrEqual(5)

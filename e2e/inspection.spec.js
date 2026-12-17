@@ -81,6 +81,30 @@ test.describe('현장점검 흐름', () => {
     await expect(page.locator('.table-area')).toContainText('현장점검')
   })
 
+  test('센서가 만든 요청은 부품 출고 요청을 보여 주고, 점검 완료 때 그 부품이 미리 채워져 출고된다', async ({ page }) => {
+    await loadInspectionSample(page)
+    await page.goto('/#/inspection?id=RC-R-009')
+    const panel = page.getByTestId('part-request')
+    await expect(panel).toContainText('RC-EQ-009')
+    await expect(panel).toContainText('건조기 히터')
+    // 초기 재고 2×3=6, 요청 1개
+    await expect(panel.locator('tr[data-part-no="RC-EQ-009"] .stock')).toHaveText('6')
+    await expect(panel.locator('tr[data-part-no="RC-EQ-009"] .part-state')).toHaveText('출고 가능')
+
+    await page.getByRole('button', { name: '점검 시작' }).click()
+    await page.getByRole('dialog').getByRole('button', { name: '점검 시작' }).click()
+    await page.getByRole('button', { name: '점검 완료' }).click()
+    const dialog = page.getByRole('dialog')
+    await expect(dialog.getByLabel('사용 부품')).toHaveValue('RC-EQ-009')
+    await expect(dialog.getByLabel('사용 수량')).toHaveValue('1')
+    await dialog.getByLabel('점검 결과 *').selectOption('ISSUE')
+    await dialog.getByRole('button', { name: '완료' }).click()
+
+    await expect(page.getByTestId('part-request')).toHaveCount(0)
+    await page.goto('/#/stock')
+    await expect(page.locator('tr[data-part-no="RC-EQ-009"] td.stock')).toHaveText('5')
+  })
+
   test('재고보다 많이 쓰면 완료되지 않고 이유를 보여 준다', async ({ page }) => {
     await loadInspectionSample(page)
     await page.goto('/#/inspection?id=RC-R-010')

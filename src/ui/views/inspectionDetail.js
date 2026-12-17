@@ -5,6 +5,7 @@ import { METRICS } from '../../domain/inspection/constants.js'
 import { formatNumber, html, setHtml } from '../dom.js'
 import { notifyResult, toast } from '../feedback.js'
 import { openCompleteForm } from '../components/completeForm.js'
+import { partRequestView } from '../components/partRequestView.js'
 import { openAssignForm, openCancelForm, openStartForm } from '../components/inspectionForms.js'
 import { priorityBadge, resultBadge, machineLabel, sectionBanner, siteLabel, sourceLabel, statusBadge } from '../inspectionFormat.js'
 
@@ -86,7 +87,7 @@ const detailView = (request, { sites, machines }, store) => html`${sectionBanner
       <dt>요청</dt><dd>${formatDateTime(request.requestedAt)}${request.requestedBy ? ` · ${request.requestedBy}` : ''}</dd>
     </dl>
   </section>
-  ${conflictView(pendingReverts(store, request))} ${completionView(request, store)} ${historyView(request)}`
+  ${partRequestView(request, store)} ${conflictView(pendingReverts(store, request))} ${completionView(request, store)} ${historyView(request)}`
 
 const openFlow = (type, deps) => {
   const forms = { ASSIGN: openAssignForm, START: openStartForm, COMPLETE: openCompleteForm, CANCEL: openCancelForm }

@@ -70,23 +70,27 @@ const validateRequestInput = (input, { sites, machines }) => {
 export const createRequestEvent = (input, masters, context) => {
   const checked = validateRequestInput(input ?? {}, masters)
   if (checked.error) return fail(checked.error)
+  const parts = validatePartLines(input.requestedParts ?? [], '부품 출고 요청')
+  if (parts.error) return fail(parts.error)
   const extra = {
     ...(input.ruleId ? { ruleId: String(input.ruleId) } : {}),
     ...(input.reading ? { reading: { metric: String(input.reading.metric), value: Number(input.reading.value) } } : {}),
+    ...(parts.value.length > 0 ? { requestedParts: parts.value } : {}),
   }
   const payload = { ...checked.value, ...extra }
   if (isPayloadTooLarge(payload)) return fail(PAYLOAD_TOO_LARGE)
   return { ok: true, value: makeEvent(newRequestId(context.makeId), REQUEST, payload, context) }
 }
 
-const validateUsedParts = (rawList = []) => {
-  if (!Array.isArray(rawList)) return { error: '사용 부품 목록이 올바르지 않습니다.' }
-  if (rawList.length > INSPECTION_LIMITS.maxUsedParts) return { error: `사용 부품은 ${INSPECTION_LIMITS.maxUsedParts}종까지 적을 수 있습니다.` }
+// 부품 목록(완료의 사용 부품, 요청의 필요 부품): 품번 정리, 중복·수량 확인. label은 오류 문구에 쓴다
+const validatePartLines = (rawList = [], label = '사용 부품') => {
+  if (!Array.isArray(rawList)) return { error: `${label} 목록이 올바르지 않습니다.` }
+  if (rawList.length > INSPECTION_LIMITS.maxUsedParts) return { error: `${label}은 ${INSPECTION_LIMITS.maxUsedParts}종까지 적을 수 있습니다.` }
   const seen = new Set()
   const list = []
   for (const raw of rawList) {
     const partNo = normalizePartNo(raw?.partNo)
-    if (!partNo) return { error: '사용 부품의 품번을 고르세요.' }
+    if (!partNo) return { error: `${label}의 품번을 고르세요.` }
     if (seen.has(partNo)) return { error: `같은 부품은 한 번만 적으세요: ${partNo}` }
     const qty = validateQty(raw.qty)
     if (!qty.ok) return { error: `${partNo} 수량: ${qty.error}` }
@@ -112,7 +116,7 @@ const PAYLOAD_BUILDERS = {
     const actions = cleanText(input.actions)
     const lengthError = checkLength(findings, INSPECTION_LIMITS.maxNote, '점검 내용') || checkLength(actions, INSPECTION_LIMITS.maxNote, '조치 내용')
     if (lengthError) return { error: lengthError }
-    const usedParts = validateUsedParts(input.usedParts)
+    const usedParts = validatePartLines(input.usedParts)
     if (usedParts.error) return usedParts
     return { value: { result: input.result, findings, actions, usedParts: usedParts.value } }
   },

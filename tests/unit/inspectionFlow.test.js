@@ -60,6 +60,25 @@ describe('createRequestEvent', () => {
   })
 })
 
+describe('부품 출고 요청 (requestedParts)', () => {
+  it('요청에 필요 부품을 담으면 품번을 정리해서 남기고, 접은 요청에서도 보인다', () => {
+    const result = createRequestEvent({ ...requestInput, requestedParts: [{ partNo: ' rc-eq-001 ', qty: '2' }] }, masters, ctx())
+    expect(result.value.payload.requestedParts).toEqual([{ partNo: 'RC-EQ-001', qty: 2 }])
+    expect(foldRequests([result.value]).get(result.value.requestId).requestedParts).toEqual([{ partNo: 'RC-EQ-001', qty: 2 }])
+  })
+
+  it('필요 부품이 없으면 내용에 넣지 않는다', () => {
+    expect(createRequestEvent({ ...requestInput, requestedParts: [] }, masters, ctx()).value.payload).not.toHaveProperty('requestedParts')
+    expect(createRequestEvent(requestInput, masters, ctx()).value.payload).not.toHaveProperty('requestedParts')
+  })
+
+  it('수량·품번이 틀리면 거부한다', () => {
+    expect(createRequestEvent({ ...requestInput, requestedParts: [{ partNo: 'RC-EQ-001', qty: 0 }] }, masters, ctx()).ok).toBe(false)
+    expect(createRequestEvent({ ...requestInput, requestedParts: [{ partNo: '', qty: 1 }] }, masters, ctx()).ok).toBe(false)
+    expect(createRequestEvent({ ...requestInput, requestedParts: 'RC-EQ-001' }, masters, ctx()).ok).toBe(false)
+  })
+})
+
 describe('foldRequests', () => {
   it('요청 → 배정 → 시작 → 완료를 차례로 접어 현재 상태를 계산한다', () => {
     let events = [newRequest()]

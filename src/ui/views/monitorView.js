@@ -16,7 +16,7 @@ const RETRY_AFTER_MS = 10 * 60_000 // 만들지 못한 자동 요청은 이 시�
 const feedItem = (f) => html`<li>
   <span class="when">${formatDateTime(f.at)}</span> ${priorityBadge(f.priority)}
   ${f.requestId ? html`<a href="#/inspection?id=${encodeURIComponent(f.requestId)}">${f.title}</a>` : f.title}
-  <span class="muted">· ${f.kind === 'RECUR' ? '재발생' : '점검 요청 생성'}</span>
+  <span class="muted">· ${f.kind === 'RECUR' ? '재발생' : '점검 요청 생성'}${f.partCount > 0 ? ` · 부품 출고 요청 ${f.partCount}종` : ''}</span>
 </li>`
 
 const feedView = (feed) =>
@@ -57,7 +57,7 @@ const createAlertRecorder = ({ inspection, suppressed, onFeed, onStorageWarning 
       toast(`점검 요청을 만들지 못했습니다 (${key.split('|')[0]}): ${error}`, 'error')
     })
     if (result.warnings.length > 0) onStorageWarning(result.warnings[0])
-    const items = result.created.map((e) => ({ kind: 'REQUEST', at: e.at, requestId: e.requestId, title: e.payload.title, priority: e.payload.priority }))
+    const items = result.created.map((e) => ({ kind: 'REQUEST', at: e.at, requestId: e.requestId, title: e.payload.title, priority: e.payload.priority, partCount: e.payload.requestedParts?.length ?? 0 }))
     if (result.created.length > 0) toast(`점검 요청 ${result.created.length}건을 만들었습니다: ${result.created.map((e) => e.payload.title).join(', ')}`, 'warning')
     if (result.recurred > 0) items.push({ kind: 'RECUR', at: new Date().toISOString(), requestId: '', title: `열린 요청 ${result.recurred}건에 재발생 기록`, priority: 'MID' })
     if (items.length > 0) onFeed(items)

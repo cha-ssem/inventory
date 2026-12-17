@@ -70,9 +70,9 @@ describe('completeInspection', () => {
 })
 
 describe('raiseAlerts', () => {
-  const leakRule = { id: 'fire', metric: 'fire', kind: 'BOOL', threshold: 1, windowN: 1, priority: 'HIGH', title: '건조기 과열', cooldownMin: 10 }
+  const fireRule = { id: 'fire', metric: 'fire', kind: 'BOOL', threshold: 1, windowN: 1, priority: 'HIGH', title: '화재(불꽃) 감지', cooldownMin: 10 }
   const machine = { machineId: 'EQ-02', model: 'SH', siteId: 'ST-07', name: '선별기 1호기' }
-  const violation = { machine, rule: leakRule, reading: { metric: 'fire', value: 1 } }
+  const violation = { machine, rule: fireRule, reading: { metric: 'fire', value: 1 } }
 
   it('위반을 센서 점검 요청으로 기록하고, 대기 시간이 지나 다시 생기면 재발생으로 남긴다', () => {
     let clock = NOW
@@ -88,6 +88,14 @@ describe('raiseAlerts', () => {
     expect(raiseAlerts(inspection, [violation])).toMatchObject({ created: [], recurred: 0 })
     clock = '2026-10-19T09:30:00.000Z'
     expect(raiseAlerts(inspection, [violation]).recurred).toBe(1)
+  })
+
+  it('센서 요청에는 그 기준·설비 모델에 필요한 부품을 출고 요청으로 담는다 (파쇄기 과전류 → 칼날·V벨트)', () => {
+    const { inspection } = setup()
+    const rule = { id: 'motor-overcurrent', metric: 'motorCurrent', kind: 'MAX', threshold: 150, windowN: 3, priority: 'HIGH', title: '모터 과전류 (이물질 걸림 의심)', cooldownMin: 10 }
+    const shredder = inspection.getState().machines.find((m) => m.machineId === 'EQ-01')
+    const { created } = raiseAlerts(inspection, [{ machine: shredder, rule, reading: { metric: 'motorCurrent', value: 172 } }])
+    expect(inspection.getRequest(created[0].requestId).requestedParts).toEqual([{ partNo: 'RC-EQ-001', qty: 1 }, { partNo: 'RC-SP-002', qty: 1 }])
   })
 
   it('위반이 없으면 아무것도 하지 않는다', () => {
@@ -136,8 +144,8 @@ describe('완료 충돌·원자성', () => {
 })
 
 describe('raiseAlerts 리뷰 반영', () => {
-  const leakRule = { id: 'fire', metric: 'fire', kind: 'BOOL', threshold: 1, windowN: 1, priority: 'HIGH', title: '건조기 과열', cooldownMin: 10 }
-  const violationFor = (machine) => ({ machine, rule: leakRule, reading: { metric: 'fire', value: 1 } })
+  const fireRule = { id: 'fire', metric: 'fire', kind: 'BOOL', threshold: 1, windowN: 1, priority: 'HIGH', title: '화재(불꽃) 감지', cooldownMin: 10 }
+  const violationFor = (machine) => ({ machine, rule: fireRule, reading: { metric: 'fire', value: 1 } })
 
   it('저장소 시계로 대기 시간을 판단해서, 여러 번 불러도 대기 시간 안에는 재발생을 남기지 않는다', () => {
     const { inspection } = setup()

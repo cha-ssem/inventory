@@ -5,8 +5,8 @@ const NOW = '2026-10-19T09:00:00.000Z'
 const MIN = 60_000
 const at = (minutesAgo) => new Date(Date.parse(NOW) - minutesAgo * MIN).toISOString()
 const machine = { machineId: 'EQ-01', model: 'SH', siteId: 'ST-01', name: '파쇄기 1호기' }
-const leakRule = { id: 'fire', metric: 'fire', kind: 'BOOL', threshold: 1, windowN: 1, priority: 'HIGH', title: '건조기 과열', cooldownMin: 10 }
-const violation = { machine, rule: leakRule, reading: { metric: 'fire', value: 1 } }
+const fireRule = { id: 'fire', metric: 'fire', kind: 'BOOL', threshold: 1, windowN: 1, priority: 'HIGH', title: '화재(불꽃) 감지', cooldownMin: 10 }
+const violation = { machine, rule: fireRule, reading: { metric: 'fire', value: 1 } }
 const openRequest = (overrides = {}) => ({
   requestId: 'R-1', machineId: 'EQ-01', ruleId: 'fire', status: 'REQUESTED', source: 'SENSOR', requestedAt: at(30), lastRecurAt: null, ...overrides,
 })
@@ -18,9 +18,15 @@ describe('planAlerts', () => {
       kind: 'REQUEST',
       input: {
         siteId: 'ST-01', machineId: 'EQ-01', source: 'SENSOR', priority: 'HIGH', ruleId: 'fire',
-        title: '건조기 과열 (파쇄기 1호기)', detail: '센서 기준을 넘었습니다: 건조기 과열', reading: { metric: 'fire', value: 1 },
+        title: '화재(불꽃) 감지 (파쇄기 1호기)', detail: '센서 기준을 넘었습니다: 화재(불꽃) 감지', reading: { metric: 'fire', value: 1 },
       },
     })
+  })
+
+  it('partsFor를 주면 새 요청에 그 설비 모델의 필요 부품(출고 요청)을 담는다', () => {
+    const partsFor = (ruleId, model) => (ruleId === 'fire' && model === 'SH' ? [{ partNo: 'RC-EQ-001', qty: 1 }] : [])
+    const [action] = planAlerts([violation], [], NOW, { partsFor })
+    expect(action.input.requestedParts).toEqual([{ partNo: 'RC-EQ-001', qty: 1 }])
   })
 
   it('같은 설비·같은 기준의 열린 요청이 있으면 재발생으로 기록한다', () => {
@@ -61,6 +67,6 @@ describe('planAlerts', () => {
 
   it('로그 분석에서 온 위반은 출처를 LOG로 남긴다', () => {
     const [action] = planAlerts([violation], [], NOW, { source: 'LOG' })
-    expect(action.input).toMatchObject({ source: 'LOG', title: '로그 분석: 건조기 과열 (파쇄기 1호기)' })
+    expect(action.input).toMatchObject({ source: 'LOG', title: '로그 분석: 화재(불꽃) 감지 (파쇄기 1호기)' })
   })
 })

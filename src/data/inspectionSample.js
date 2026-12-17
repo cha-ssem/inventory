@@ -1,6 +1,7 @@
 import { toDateKey } from '../domain/dates.js'
 import { createPart } from '../domain/parts.js'
 import { MACHINE_PARTS, SAMPLE_INSPECTORS, SAMPLE_MACHINES, SAMPLE_SITES } from './facilityCatalog.js'
+import { partsForAlert } from './ruleParts.js'
 
 const DAY_MS = 86_400_000
 const MINUTE_MS = 60_000
@@ -29,7 +30,7 @@ const SCENARIOS = [
     ],
   },
   {
-    no: 3, siteId: 'ST-01', machineId: 'EQ-01', source: 'SENSOR', priority: 'HIGH', title: '모터 과전류 (이물질 걸림 의심)', reading: { metric: 'motorCurrent', value: 172 },
+    no: 3, siteId: 'ST-01', machineId: 'EQ-01', source: 'SENSOR', priority: 'HIGH', ruleId: 'motor-overcurrent', title: '모터 과전류 (이물질 걸림 의심)', reading: { metric: 'motorCurrent', value: 172 },
     steps: [
       ['ASSIGN', 8, 380, PARK, { assignee: PARK }],
       ['START', 8, 300, PARK, {}],
@@ -53,7 +54,7 @@ const SCENARIOS = [
     ],
   },
   {
-    no: 6, siteId: 'ST-01', machineId: 'EQ-02', source: 'LOG', priority: 'MID', title: '로그 분석: 베어링 온도 상승 추세', reading: { metric: 'bearingTemp', value: 88 },
+    no: 6, siteId: 'ST-01', machineId: 'EQ-02', source: 'LOG', priority: 'MID', ruleId: 'bearing-hot', title: '로그 분석: 베어링 온도 상승 추세', reading: { metric: 'bearingTemp', value: 88 },
     steps: [
       ['ASSIGN', 2, 200, LEE, { assignee: LEE }],
       ['START', 1, 420, LEE, {}],
@@ -70,7 +71,7 @@ const SCENARIOS = [
   },
   { no: 8, siteId: 'ST-02', machineId: 'EQ-04', source: 'MANUAL', priority: 'MID', title: '건조기 배출 함수율 확인', steps: [] },
   {
-    no: 9, siteId: 'ST-02', machineId: 'EQ-04', source: 'SENSOR', priority: 'HIGH', title: '건조기 과열', reading: { metric: 'dryerTemp', value: 172 },
+    no: 9, siteId: 'ST-02', machineId: 'EQ-04', source: 'SENSOR', priority: 'HIGH', ruleId: 'dryer-hot', title: '건조기 과열', reading: { metric: 'dryerTemp', value: 172 },
     steps: [['ASSIGN', 0, 60, PARK, { assignee: PARK }]],
   },
   {
@@ -95,10 +96,18 @@ const buildScenario = (scenario, timeAt) => {
   const requestId = `RC-R-${pad(scenario.no)}`
   const [, firstDay, firstMin] = scenario.steps[0] ?? [null, 1, 0]
   const requestAt = timeAt(firstDay + REQUEST_LEAD.days, firstMin + REQUEST_LEAD.minutes)
-  const { siteId, machineId, source, priority, title, reading } = scenario
+  const { siteId, machineId, source, priority, ruleId, title, reading } = scenario
+  // 센서·로그 요청은 실제 감시 화면처럼 기준 ID와 그 설비 모델의 부품 출고 요청을 담는다
+  const model = SAMPLE_MACHINES.find((m) => m.machineId === machineId)?.model
+  const requestedParts = ruleId ? partsForAlert(ruleId, model) : []
   const request = {
     id: `${requestId}-0`, requestId, type: 'REQUEST', at: requestAt, actor: KIM,
-    payload: { siteId, machineId, source, priority, title, detail: '', ...(reading ? { reading } : {}) },
+    payload: {
+      siteId, machineId, source, priority, title, detail: '',
+      ...(ruleId ? { ruleId } : {}),
+      ...(reading ? { reading } : {}),
+      ...(requestedParts.length > 0 ? { requestedParts } : {}),
+    },
   }
   const steps = scenario.steps.map(([type, day, min, actor, payload], i) => {
     const at = timeAt(day, min)

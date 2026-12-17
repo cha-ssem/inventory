@@ -1,5 +1,6 @@
 import { planAlerts } from '../domain/monitor/alerts.js'
 import { getCancelledIds } from '../domain/transactions.js'
+import { partsForAlert } from './ruleParts.js'
 
 // 입출고 저장소와 점검 저장소를 함께 쓰는 동작
 
@@ -86,6 +87,6 @@ export const raiseAlerts = (inspection, violations, { source = 'SENSOR' } = {}) 
   const checked = withLatestMachine(violations, inspection.getState())
   const failed = checked.filter((v) => v.error).map((v) => ({ key: `${v.machine.machineId}|${v.rule.id}`, error: v.error }))
   const usable = checked.filter((v) => !v.error)
-  const actions = planAlerts(usable, inspection.listRequests(), inspection.now(), { source })
+  const actions = planAlerts(usable, inspection.listRequests(), inspection.now(), { source, partsFor: partsForAlert })
   return actions.reduce((result, action) => applyAlert(inspection, action, result), { ...empty, failed })
 }

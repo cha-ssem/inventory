@@ -16,9 +16,10 @@ const partChoices = (store, model) => {
     .map((p) => ({ partNo: p.partNo, label: `${p.partNo} ${p.name} (재고 ${formatNumber(stock.get(p.partNo) || 0)})` }))
 }
 
-const partRow = (choices) => html`<div class="used-part-row">
-  <select class="input" name="usedPartNo" aria-label="사용 부품">${option('', '부품 고르기', '')}${choices.map((c) => option(c.partNo, c.label, ''))}</select>
-  <input class="input qty" type="number" name="usedQty" min="1" value="1" aria-label="사용 수량" />
+// preset: 미리 채울 부품 (부품 출고 요청). 고를 수 있는 부품이 아니면 빈 줄로 둔다
+const partRow = (choices, preset = { partNo: '', qty: 1 }) => html`<div class="used-part-row">
+  <select class="input" name="usedPartNo" aria-label="사용 부품">${option('', '부품 고르기', preset.partNo)}${choices.map((c) => option(c.partNo, c.label, preset.partNo))}</select>
+  <input class="input qty" type="number" name="usedQty" min="1" value="${preset.qty}" aria-label="사용 수량" />
   <button type="button" class="btn-icon" data-remove-part aria-label="이 부품 빼기">✕</button>
 </div>`
 
@@ -29,8 +30,13 @@ const readUsedParts = (form) => {
     .filter((u) => u.partNo)
 }
 
+// 부품 출고 요청 중 지금 고를 수 있는(사용 중인) 부품만 미리 채운다
+const presetRows = (choices, requestedParts = []) =>
+  requestedParts.filter((p) => choices.some((c) => c.partNo === p.partNo)).slice(0, INSPECTION_LIMITS.maxUsedParts)
+
 export const openCompleteForm = ({ store, inspection, request, machine, onDone }) => {
   const choices = partChoices(store, machine?.model)
+  const presets = presetRows(choices, request.requestedParts)
   openFormModal({
     title: '점검 완료',
     content: html`<p class="confirm-message">${request.title}</p>
@@ -48,7 +54,7 @@ export const openCompleteForm = ({ store, inspection, request, machine, onDone }
       </div>
       <fieldset class="used-parts">
         <legend>사용 부품 <span class="muted">(완료하면 재고에서 출고됩니다)</span></legend>
-        <div class="used-part-list"></div>
+        <div class="used-part-list">${presets.map((p) => partRow(choices, p))}</div>
         <button type="button" class="btn btn-sm" data-add-part>+ 부품 추가</button>
       </fieldset>
       ${actorField('cp-actor')} ${formButtons('완료')}`,

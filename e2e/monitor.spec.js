@@ -22,6 +22,22 @@ test.describe('센서 모니터링', () => {
     await expect(page.locator('.detail-list')).toContainText('센서 감지 · 화재(불꽃) 감지 1')
   })
 
+  test('파쇄기에 이물질 걸림을 넣으면 칼날·V벨트 출고 요청이 담긴 점검 요청이 생긴다', async ({ page }) => {
+    await loadInspectionSample(page)
+    await page.goto('/#/monitor')
+    const card = page.locator('[data-machine-id="EQ-01"]')
+    await card.getByLabel('넣을 이상').selectOption('jam')
+    await card.getByRole('button', { name: '이상 넣기' }).click()
+    await expect(page.getByTestId('alert-feed')).toContainText('모터 과전류 (이물질 걸림 의심) (파쇄기 1호기)')
+    await expect(page.getByTestId('alert-feed')).toContainText('부품 출고 요청 2종')
+
+    await page.goto('/#/inspections')
+    await page.getByRole('link', { name: '모터 과전류 (이물질 걸림 의심) (파쇄기 1호기)' }).click()
+    const panel = page.getByTestId('part-request')
+    await expect(panel).toContainText('파쇄 칼날 세트')
+    await expect(panel).toContainText('V벨트 세트')
+  })
+
   test('자동 생성을 끄면 이상이 보여도 요청을 만들지 않는다', async ({ page }) => {
     await loadInspectionSample(page)
     await page.goto('/#/monitor')

@@ -34,6 +34,12 @@ describe('isValidMachine', () => {
 
 describe('isValidEvent', () => {
   it('올바른 요청 이벤트를 받는다', () => expect(isValidEvent(request)).toBe(true))
+  it('요청의 필요 부품은 품번과 1 이상의 정수 수량이어야 한다', () => {
+    const withParts = (requestedParts) => ({ ...request, payload: { ...request.payload, requestedParts } })
+    expect(isValidEvent(withParts([{ partNo: 'RC-EQ-001', qty: 1 }]))).toBe(true)
+    expect(isValidEvent(withParts([{ partNo: 'RC-EQ-001', qty: 0 }]))).toBe(false)
+    expect(isValidEvent(withParts('RC-EQ-001'))).toBe(false)
+  })
   it.each([
     ['ID', { id: '' }],
     ['요청 ID', { requestId: '' }],
