@@ -21,12 +21,6 @@ const stats = (requests) => {
   </div>`
 }
 
-// 좁은 화면에서 날짜와 시각 사이에서만 줄바꿈되게 (날짜 안의 '-'에서 끊기지 않게)
-const dateTimeCell = (iso) => {
-  const [day, time = ''] = formatDateTime(iso).split(' ')
-  return html`<span class="nowrap">${day}</span> <span class="nowrap">${time}</span>`
-}
-
 const nameOf = (list, key, id) => list.find((item) => item[key] === id)?.name ?? id
 
 const requestTable = (requests, { sites, machines }) => {
@@ -45,7 +39,7 @@ const requestTable = (requests, { sites, machines }) => {
             <td data-label="설비">${nameOf(machines, 'machineId', r.machineId)}</td>
             <td data-label="상태">${statusBadge(r.status)}</td>
             <td data-label="담당">${r.assignee || '-'}</td>
-            <td data-label="요청 일시">${dateTimeCell(r.requestedAt)}</td>
+            <td data-label="요청 일시">${formatDateTime(r.requestedAt)}</td>
             <td data-label="출처">${sourceLabel(r.source)}</td>
           </tr>`,
         )}

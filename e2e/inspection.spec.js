@@ -164,5 +164,14 @@ for (const width of [1280, 1024, 800]) {
     await expect(wrap.locator('tbody tr')).toHaveCount(11)
     const [scrollW, clientW] = await wrap.evaluate((el) => [el.scrollWidth, el.clientWidth])
     expect(scrollW).toBeLessThanOrEqual(clientW)
+    // 요청 일시는 모든 행에서 한 줄
+    const lines = await wrap.locator('td[data-label="요청 일시"]').evaluateAll((tds) =>
+      tds.map((td) => {
+        const range = document.createRange()
+        range.selectNodeContents(td)
+        return new Set([...range.getClientRects()].map((r) => Math.round(r.top))).size
+      }),
+    )
+    lines.forEach((n) => expect(n).toBe(1))
   })
 }
