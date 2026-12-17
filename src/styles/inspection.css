@@ -325,21 +325,10 @@ ul.plain {
   font-size: 0.8rem;
   margin: 0.75rem 0 0;
 }
-.machine-label {
-  display: flex;
-  flex-direction: column;
-  line-height: 1.25;
-  min-width: 0;
-}
-.machine-label b {
-  white-space: nowrap;
-}
-.machine-label .muted {
-  font-size: 0.8rem;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-.fault-bar.machine-bar {
+/* 최근 7일 점검 요청·완료 막대 (모양은 입출고 대시보드의 .bar-chart) */
+.bar.req {
   background: var(--primary);
+}
+.bar.done {
+  background: var(--in);
 }

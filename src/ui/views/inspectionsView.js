@@ -108,7 +108,7 @@ export const renderInspections = (container, { inspection, query, navigate }) =>
     setHtml(qs(container, '.stats-slot'), stats(all))
     setHtml(
       qs(container, '.panels-slot'),
-      inspectionDashboardPanels({ requests: all, sites: state.sites, machines: state.machines, now: new Date().toISOString() }),
+      inspectionDashboardPanels({ requests: all, now: new Date().toISOString() }),
     )
     qs(container, '.summary').textContent = `${shown.length}건`
     setHtml(qs(container, '.table-area'), requestTable(shown, state))

@@ -1,12 +1,12 @@
+import { addDays, toDateKey } from '../dates.js'
 import { SENSOR_RULES } from '../monitor/rules.js'
 import { isOpenStatus } from './flow.js'
 
-// 현장점검 대시보드 아래 두 칸: 이상 종류별 건수, 자주 고장 나는 설비
+// 현장점검 대시보드 아래 두 칸: 이상 종류별 건수, 최근 7일 점검 요청·완료
 
 const DAY_MS = 86_400_000
-export const FREQUENT_DAYS = 30
-export const PANEL_LIMIT = 5
-const NO_SITE = '본사 정비 중'
+export const FAULT_DAYS = 30
+export const WEEK_DAYS = 7
 
 const inPeriod = (requests, now, days) => {
   const since = Date.parse(now) - days * DAY_MS
@@ -32,7 +32,7 @@ const faultRow = (ruleId, list) => {
 
 // 최근 days일 센서·로그가 만든 요청(취소 제외)을 이상 종류(센서 기준)별로 요청 + 재발생 횟수로 센다.
 // 직접 등록한 요청은 이상 종류가 없어 manualCount로만 돌려준다.
-export const faultCounts = ({ requests, now, days = FREQUENT_DAYS }) => {
+export const faultCounts = ({ requests, now, days = FAULT_DAYS }) => {
   const recent = inPeriod(requests, now, days)
   const auto = recent.filter((r) => r.ruleId)
   const grouped = auto.reduce((acc, r) => ({ ...acc, [r.ruleId]: [...(acc[r.ruleId] ?? []), r] }), {})
@@ -42,41 +42,14 @@ export const faultCounts = ({ requests, now, days = FREQUENT_DAYS }) => {
   return { rows, manualCount: recent.length - auto.length }
 }
 
-const mostCommon = (titles) => {
-  const counts = titles.reduce((acc, t) => ({ ...acc, [t]: (acc[t] ?? 0) + 1 }), {})
-  return Object.entries(counts).sort((a, b) => b[1] - a[1])[0]?.[0] ?? ''
-}
-
-const siteNameOf = (machine, latest, sites) => {
-  const siteId = machine ? machine.siteId : latest.siteId
-  if (!siteId) return NO_SITE
-  return sites.find((s) => s.siteId === siteId)?.name ?? siteId
-}
-
-const summarizeMachine = (machineId, list, { machines, sites }) => {
-  const newestFirst = [...list].sort((a, b) => b.requestedAt.localeCompare(a.requestedAt))
-  const machine = machines.find((m) => m.machineId === machineId)
-  const recurCount = list.reduce((sum, r) => sum + (r.recurCount ?? 0), 0)
-  const lastAt = list.map((r) => (r.lastRecurAt && r.lastRecurAt > r.requestedAt ? r.lastRecurAt : r.requestedAt)).sort().at(-1)
-  return {
-    machineId,
-    name: machine?.name ?? machineId,
-    siteName: siteNameOf(machine, newestFirst[0], sites),
-    requestCount: list.length,
-    recurCount,
-    count: list.length + recurCount,
-    openCount: list.filter((r) => isOpenStatus(r.status)).length,
-    topIssue: mostCommon(newestFirst.map((r) => r.title)),
-    lastAt,
-  }
-}
-
-// 최근 days일 점검 요청(취소 제외) + 재발생 횟수가 많은 설비부터 limit개
-export const frequentMachines = ({ requests, machines, sites, now, days = FREQUENT_DAYS, limit = PANEL_LIMIT }) => {
-  const recent = inPeriod(requests, now, days)
-  const grouped = recent.reduce((acc, r) => ({ ...acc, [r.machineId]: [...(acc[r.machineId] ?? []), r] }), {})
-  return Object.entries(grouped)
-    .map(([machineId, list]) => summarizeMachine(machineId, list, { machines, sites }))
-    .sort((a, b) => b.count - a.count || b.lastAt.localeCompare(a.lastAt))
-    .slice(0, limit)
+// 오늘을 끝으로 days일, 날마다 들어온 요청(취소 제외)과 완료한 요청 수 (날짜는 기기 시간대 기준)
+export const weeklyRequestCounts = ({ requests, now, days = WEEK_DAYS }) => {
+  const todayKey = toDateKey(now)
+  const dayKeys = Array.from({ length: days }, (_, i) => addDays(todayKey, i - days + 1))
+  const live = requests.filter((r) => r.status !== 'CANCELLED')
+  return dayKeys.map((day) => ({
+    day,
+    requested: live.filter((r) => toDateKey(r.requestedAt) === day).length,
+    completed: live.filter((r) => r.status === 'COMPLETED' && toDateKey(r.completedAt) === day).length,
+  }))
 }

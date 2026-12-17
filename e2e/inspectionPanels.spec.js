@@ -20,23 +20,31 @@ test.describe('현장점검 대시보드 아래 두 칸', () => {
     await expect(rows.first()).toContainText('4회')
   })
 
-  test('자주 고장 나는 설비: 최근 30일 횟수가 많은 설비부터 5개를 막대로, 주된 이상은 마우스를 올리면', async ({ page }) => {
+  test('최근 7일 점검 요청·완료: 날마다 막대 한 쌍, 오늘 요청을 등록하면 오늘 요청 막대와 합계가 는다', async ({ page }) => {
     await loadInspectionSample(page)
     await page.goto('/#/inspections')
-    const rows = page.getByTestId('frequent-machines').locator('.machine-row')
-    await expect(rows).toHaveCount(5)
-    const first = rows.first()
-    await expect(first).toContainText('건조기 1호기')
-    // 요청 4건(직접 2 · 센서 2) + 열린 건조기 과열의 재발생 2회
-    await expect(first.locator('.fault-count b')).toHaveText('6회')
-    await expect(first.locator('.badge')).toHaveText('열린 2')
-    await expect(first).toHaveAttribute('title', /주된 이상: 건조기 과열 .* 재발생 2회/)
-    await expect(page.getByTestId('frequent-machines').locator('table')).toHaveCount(0)
+    const panel = page.getByTestId('weekly-requests')
+    await expect(panel.locator('.bar-col')).toHaveCount(7)
+    const requested = panel.locator('.weekly-total[data-kind="requested"]')
+    const before = Number(await requested.textContent())
+    // 샘플은 지난 7일 안에 완료가 있다
+    expect(Number(await panel.locator('.weekly-total[data-kind="completed"]').textContent())).toBeGreaterThan(0)
+    const today = panel.locator('.bar-col').last()
+    const todayTitle = await today.getAttribute('title')
+
+    await page.getByRole('button', { name: '점검 요청 등록' }).click()
+    const dialog = page.getByRole('dialog')
+    await dialog.getByLabel('현장 *').selectOption({ label: '새솔시 생활폐기물 선별장' })
+    await dialog.getByLabel('점검 제목 *').fill('선별기 소음 확인')
+    await dialog.getByRole('button', { name: '요청 등록' }).click()
+
+    await expect(requested).toHaveText(String(before + 1))
+    await expect(today).not.toHaveAttribute('title', todayTitle)
   })
 
   test('현장이 없으면 두 칸을 보이지 않는다', async ({ page }) => {
     await page.goto('/#/inspections')
     await expect(page.getByTestId('fault-counts')).toHaveCount(0)
-    await expect(page.getByTestId('frequent-machines')).toHaveCount(0)
+    await expect(page.getByTestId('weekly-requests')).toHaveCount(0)
   })
 })

@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { faultCounts, frequentMachines } from '../../src/domain/inspection/dashboardPanels.js'
+import { faultCounts, weeklyRequestCounts } from '../../src/domain/inspection/dashboardPanels.js'
 
 const req = (id, over) => ({
   requestId: id, siteId: 'ST-01', machineId: 'EQ-01', title: '모터 과전류', priority: 'MID', status: 'REQUESTED',
@@ -46,39 +46,33 @@ describe('faultCounts (이상 종류별 건수)', () => {
   })
 })
 
-describe('frequentMachines (자주 고장 나는 설비)', () => {
-  const machines = [
-    { machineId: 'EQ-01', name: '파쇄기 1호기', siteId: 'ST-01' },
-    { machineId: 'EQ-02', name: '선별기 1호기', siteId: 'ST-01' },
-    { machineId: 'EQ-06', name: '파쇄기 2호기', siteId: null },
-  ]
-  const sites = [{ siteId: 'ST-01', name: '선별동' }]
-  const NOW = '2026-12-17T00:00:00.000Z'
-  const requests = [
-    req('1', { requestedAt: '2026-12-15T00:00:00.000Z', recurCount: 2 }),
-    req('2', { requestedAt: '2026-12-01T00:00:00.000Z', status: 'COMPLETED' }),
-    req('3', { title: '베어링 과열', requestedAt: '2026-12-02T00:00:00.000Z', status: 'COMPLETED' }),
-    req('4', { machineId: 'EQ-02', title: '송풍 풍량 저하', requestedAt: '2026-12-16T00:00:00.000Z' }),
-    req('5', { machineId: 'EQ-02', status: 'CANCELLED' }), // 취소는 세지 않음
-    req('6', { machineId: 'EQ-02', requestedAt: '2026-11-01T00:00:00.000Z' }), // 30일 밖
-    req('7', { machineId: 'EQ-06', siteId: 'ST-09', requestedAt: '2026-12-03T00:00:00.000Z' }),
-  ]
+describe('weeklyRequestCounts (최근 7일 점검 요청·완료)', () => {
+  // 시간대 영향을 피하려고 하루 한가운데(로컬 정오 근처) 시각을 쓴다
+  const at = (day) => new Date(`${day}T12:00:00`).toISOString()
+  const NOW = at('2026-12-17')
 
-  it('최근 30일 요청(취소 제외)과 재발생을 합친 횟수가 많은 순, 같으면 최근 순', () => {
-    const result = frequentMachines({ requests, machines, sites, now: NOW })
-    expect(result.map((m) => [m.machineId, m.count])).toEqual([['EQ-01', 5], ['EQ-02', 1], ['EQ-06', 1]])
-    expect(result[0]).toMatchObject({ name: '파쇄기 1호기', siteName: '선별동', requestCount: 3, recurCount: 2, openCount: 1, topIssue: '모터 과전류', lastAt: '2026-12-15T00:00:00.000Z' })
+  it('오늘을 끝으로 7일, 날마다 들어온 요청(취소 제외)과 완료한 요청 수', () => {
+    const requests = [
+      req('A', { requestedAt: at('2026-12-17') }),
+      req('B', { requestedAt: at('2026-12-15'), status: 'COMPLETED', completedAt: at('2026-12-17') }),
+      req('C', { requestedAt: at('2026-12-11'), status: 'COMPLETED', completedAt: at('2026-12-11') }),
+      req('D', { requestedAt: at('2026-12-16'), status: 'CANCELLED' }),
+      req('E', { requestedAt: at('2026-12-10'), status: 'COMPLETED', completedAt: at('2026-12-10') }), // 7일 밖
+    ]
+    expect(weeklyRequestCounts({ requests, now: NOW })).toEqual([
+      { day: '2026-12-11', requested: 1, completed: 1 },
+      { day: '2026-12-12', requested: 0, completed: 0 },
+      { day: '2026-12-13', requested: 0, completed: 0 },
+      { day: '2026-12-14', requested: 0, completed: 0 },
+      { day: '2026-12-15', requested: 1, completed: 0 },
+      { day: '2026-12-16', requested: 0, completed: 0 },
+      { day: '2026-12-17', requested: 1, completed: 1 },
+    ])
   })
 
-  it('현장이 없는 설비(본사 정비 중)는 그렇게 표시하고, 개수 제한을 지킨다', () => {
-    const result = frequentMachines({ requests, machines, sites, now: NOW, limit: 3 })
-    expect(result.find((m) => m.machineId === 'EQ-06').siteName).toBe('본사 정비 중')
-    expect(frequentMachines({ requests, machines, sites, now: NOW, limit: 1 })).toHaveLength(1)
-  })
-
-  it('목록에 없는 설비는 ID로 보여 주고, 기간 안 요청이 없으면 빈 목록', () => {
-    const lost = [req('9', { machineId: 'EQ-99' })]
-    expect(frequentMachines({ requests: lost, machines, sites, now: NOW })[0].name).toBe('EQ-99')
-    expect(frequentMachines({ requests: [], machines, sites, now: NOW })).toEqual([])
+  it('요청이 없으면 7일 모두 0', () => {
+    const series = weeklyRequestCounts({ requests: [], now: NOW })
+    expect(series).toHaveLength(7)
+    expect(series.every((d) => d.requested === 0 && d.completed === 0)).toBe(true)
   })
 })

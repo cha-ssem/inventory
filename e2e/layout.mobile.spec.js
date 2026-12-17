@@ -12,12 +12,12 @@ for (const width of [412, 360]) {
       await loadInspectionSample(page)
     })
 
-    test('현장점검 대시보드의 이상 종류별 건수·자주 고장 나는 설비 칸도 가로로 넘치지 않는다', async ({ page }) => {
+    test('현장점검 대시보드의 이상 종류별 건수·최근 7일 점검 칸도 가로로 넘치지 않는다', async ({ page }) => {
       await page.goto('/#/inspections')
-      await expect(page.getByTestId('frequent-machines').locator('.machine-row').first()).toBeVisible()
+      await expect(page.getByTestId('weekly-requests').locator('.bar-col')).toHaveCount(7)
       await expect(page.getByTestId('fault-counts').locator('.fault-row').first()).toBeVisible()
       expect(await fitsWidth(page)).toBe(true)
-      const panel = page.getByTestId('frequent-machines')
+      const panel = page.getByTestId('weekly-requests')
       const { scroll, client } = await panel.evaluate((el) => ({ scroll: el.scrollWidth, client: el.clientWidth }))
       expect(scroll).toBeLessThanOrEqual(client)
     })
