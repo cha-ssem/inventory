@@ -9,6 +9,7 @@ import { createSyncClient } from './sync/client.js'
 import { SYNC_KEYS, createSyncEngine } from './sync/engine.js'
 import { createInspectionChannel } from './sync/inspectionChannel.js'
 import { createReportChannel } from './sync/reportChannel.js'
+import { createLedgerChannel } from './sync/ledgerChannel.js'
 import { closeActiveModal, toast } from './ui/feedback.js'
 import { renderSyncBadge } from './ui/components/syncBadge.js'
 import { renderDashboard } from './ui/views/dashboard.js'
@@ -93,10 +94,17 @@ const start = () => {
     isConnected: () => Boolean(engineRef.sync?.getConfig()),
     requestSync: () => engineRef.sync?.requestSync(),
   })
-  // 반입·출하 장부: 시설은 현장점검의 현장을 함께 쓴다 (구글 시트 동기화는 다음 단계)
+  // 반입·출하 장부: 시설은 현장점검의 현장을 함께 쓰고, 같은 연결로 점검 다음에 동기화한다
   const ledger = createLedgerStore({
     storage: createStorage(backend, LEDGER_STORAGE_KEY, isValidLedgerState, normalizeLedgerState),
     getSites: () => inspection.getState().sites,
+    onLocalChange: (change) => engineRef.ledgerChannel?.recordLocalChange(change),
+  })
+  const ledgerChannel = createLedgerChannel({
+    store: ledger,
+    kv: backend,
+    isConnected: () => Boolean(engineRef.sync?.getConfig()),
+    requestSync: () => engineRef.sync?.requestSync(),
   })
   const reports = createReportStore({
     storage: createStorage(backend, REPORT_STORAGE_KEY, isValidReportState, normalizeReportState),
@@ -109,8 +117,8 @@ const start = () => {
     isConnected: () => Boolean(engineRef.sync?.getConfig()),
     requestSync: () => engineRef.sync?.requestSync(),
   })
-  const sync = createSyncEngine({ store, kv: backend, createClient: (config) => createSyncClient(config), channels: [inspectionChannel, reportChannel] })
-  Object.assign(engineRef, { sync, inspectionChannel, reportChannel })
+  const sync = createSyncEngine({ store, kv: backend, createClient: (config) => createSyncClient(config), channels: [inspectionChannel, ledgerChannel, reportChannel] })
+  Object.assign(engineRef, { sync, inspectionChannel, ledgerChannel, reportChannel })
   const app = document.getElementById('app')
   let cleanup = null
 

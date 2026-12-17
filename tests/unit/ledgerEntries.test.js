@@ -35,6 +35,8 @@ describe('createEntryEvent', () => {
     expect(result.value).toMatchObject({ kind: 'OUT', product: 'SRF', partner: '○○시멘트' })
     expect(result.value).not.toHaveProperty('wasteType')
     expect(createEntryEvent({ ...out, product: 'GOLD' }, { sites }, ctx).errors.product).toBeTruthy()
+    expect(createEntryEvent({ ...out, product: 'constructor' }, { sites }, ctx).errors.product).toBeTruthy()
+    expect(createEntryEvent({ ...out, kind: 'toString' }, { sites }, ctx).errors.kind).toBeTruthy()
   })
 
   it('야적량 실사는 시설·제품·무게만 (0톤도 가능)', () => {

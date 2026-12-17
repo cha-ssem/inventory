@@ -61,12 +61,12 @@ const normalize = (input) => ({
 })
 
 const validate = (v, { sites }, now) => {
-  if (!ENTRY_KINDS[v.kind] || v.kind === 'VOID') return { kind: '구분을 고르세요.' }
+  if (!Object.hasOwn(ENTRY_KINDS, v.kind) || v.kind === 'VOID') return { kind: '구분을 고르세요.' }
   const base = {
     at: checkTime(v.at, now),
     siteId: checkSite(v.siteId, sites),
     tons: checkWeight(v.kind, v.kg),
-    product: v.kind !== 'IN' && !PRODUCTS[v.product] ? '제품을 고르세요.' : '',
+    product: v.kind !== 'IN' && !Object.hasOwn(PRODUCTS, v.product) ? '제품을 고르세요.' : '',
     memo: tooLong(v.memo, LEDGER_LIMITS.maxMemo, '메모'),
   }
   return pickErrors(isLoad(v.kind) ? { ...base, ...checkLoadFields(v.kind, v) } : base)

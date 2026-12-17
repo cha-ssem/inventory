@@ -121,3 +121,33 @@ for (const width of [1280, 1024, 800]) {
     await expect(page.getByTestId('ledger-today-in')).toHaveText(/^[\d,]+(\.\d)?톤$/)
   })
 }
+
+test('화면을 켜 둔 채 자정이 지나도 새로 적은 반입이 목록과 오늘 숫자에 나온다', async ({ page }) => {
+  await page.clock.install({ time: new Date('2026-12-17T14:50:00.000Z') }) // 한국 시간 23:50
+  await loadInspectionSample(page)
+  await page.goto('/#/ledger')
+  await expect(page.getByLabel('종료일')).toHaveValue('2026-12-17')
+  await page.clock.setSystemTime(new Date('2026-12-17T15:30:00.000Z')) // 다음 날 00:30
+  await page.getByRole('button', { name: '반입 기록' }).click()
+  const form = page.getByRole('dialog')
+  await form.getByLabel('무게(톤) *').fill('7.7')
+  await form.getByLabel('반입처 *').fill('자정군청')
+  await form.getByLabel('성상 *').fill('폐비닐')
+  await form.getByRole('button', { name: '저장' }).click()
+  await expect(page.getByLabel('종료일')).toHaveValue('2026-12-18')
+  await expect(page.locator('.ledger-table')).toContainText('자정군청')
+  await expect(page.getByTestId('ledger-today-in')).toHaveText('7.7톤')
+})
+
+test('기록 폼의 필수 칸과 계약 버튼을 화면 읽기 프로그램이 구별할 수 있다', async ({ page }) => {
+  await loadInspectionSample(page)
+  await page.goto('/#/ledger')
+  await expect(page.getByRole('button', { name: /^A시멘트 \d{4}년 계약 고치기$/ })).toBeVisible()
+  await expect(page.getByRole('meter', { name: /A시멘트 SRF\(고형연료\) \d{4}년 달성률/ })).toBeVisible()
+  await page.getByRole('button', { name: '반입 기록' }).click()
+  const form = page.getByRole('dialog')
+  await expect(form.getByLabel('반입처 *')).toHaveAttribute('aria-required', 'true')
+  await expect(form.getByLabel('메모')).not.toHaveAttribute('aria-required', 'true')
+  await form.getByRole('button', { name: '저장' }).click()
+  await expect(form.getByRole('alert')).toContainText('입력하세요')
+})

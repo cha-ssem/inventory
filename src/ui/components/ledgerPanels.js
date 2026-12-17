@@ -38,9 +38,9 @@ export const totalsPanel = (s) => html`<section class="panel" data-testid="ledge
   <p class="muted ledger-note">회수율 = 회수 제품(SRF·열분해유 원료·재활용 원료) 출하 ÷ 반입. 잔재물은 빼고 따로 비율로 봅니다. 건조 감량 때문에 100%가 되지 않습니다.</p>
 </section>`
 
-const meter = (rate) => {
+const meter = (rate, label) => {
   const pct = Math.min(100, Math.round(rate * 100))
-  return html`<div class="meter" role="meter" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${pct}" aria-label="달성률"><span style="width:${pct}%"></span></div>`
+  return html`<div class="meter" role="meter" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${pct}" aria-label="${label} 달성률"><span style="width:${pct}%"></span></div>`
 }
 
 export const contractsPanel = (progress) => html`<section class="panel" data-testid="ledger-contracts">
@@ -53,11 +53,11 @@ export const contractsPanel = (progress) => html`<section class="panel" data-tes
             <strong>${c.partner}</strong> <span class="muted">${PRODUCTS[c.product]?.label ?? c.product} · ${c.year}년</span>
             <span class="contract-rate">${formatRate(c.rate).replace('.0%', '%')}</span>
           </div>
-          ${meter(c.rate)}
+          ${meter(c.rate, `${c.partner} ${PRODUCTS[c.product]?.label ?? c.product} ${c.year}년`)}
           <div class="contract-foot muted">
             <span>${formatTons(c.achievedKg)} / ${formatTons(c.targetKg)}톤</span>
-            <span><button type="button" class="btn-link" data-action="contract-edit" data-id="${c.contractId}">고치기</button>
-            <button type="button" class="btn-link danger" data-action="contract-delete" data-id="${c.contractId}">삭제</button></span>
+            <span><button type="button" class="btn-link" data-action="contract-edit" data-id="${c.contractId}" aria-label="${c.partner} ${c.year}년 계약 고치기">고치기</button>
+            <button type="button" class="btn-link danger" data-action="contract-delete" data-id="${c.contractId}" aria-label="${c.partner} ${c.year}년 계약 삭제">삭제</button></span>
           </div>
         </li>`,
       )}</ul>`}

@@ -18,6 +18,8 @@ describe('isValidLedgerEvent (저장·동기화로 받은 기록 확인)', () =>
     ['무게 음수', { kg: -1 }],
     ['시설 없음', { siteId: '' }],
     ['출하 제품 없음', { kind: 'OUT', product: 'GOLD' }],
+    ['객체 기본 속성 이름의 구분', { kind: 'toString' }],
+    ['객체 기본 속성 이름의 제품', { kind: 'OUT', product: 'constructor' }],
   ])('%s → 거부', (_, patch) => expect(isValidLedgerEvent({ ...entry, ...patch })).toBe(false))
   it('취소 기록은 대상 ID가 있어야 한다', () => expect(isValidLedgerEvent({ id: 'V', kind: 'VOID', at: entry.at })).toBe(false))
 })

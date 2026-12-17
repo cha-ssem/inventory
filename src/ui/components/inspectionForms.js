@@ -14,14 +14,21 @@ const formButtons = (submitLabel, kind = 'btn-primary') => html`<div class="form
   <button type="submit" class="btn ${kind}">${submitLabel}</button>
 </div>`
 
+// 이름 끝에 *가 붙은 칸을 화면 읽기 프로그램에도 "필수"로 알린다
+const markRequired = (form) =>
+  form.querySelectorAll('label[for]').forEach((label) => {
+    if (label.textContent.trim().endsWith('*')) form.querySelector(`#${CSS.escape(label.htmlFor)}`)?.setAttribute('aria-required', 'true')
+  })
+
 // 공통: 폼을 열고, 제출하면 save(values)를 부르고, 성공하면 닫는다
 const openFormModal = ({ title, content, save, successMessage, onDone, onMount: extraMount }) =>
   openModal({
     title,
-    content: html`<form novalidate>${content}<p class="field-error" data-form-error></p></form>`,
+    content: html`<form novalidate>${content}<p class="field-error" data-form-error role="alert"></p></form>`,
     onMount: (dialog, close) => {
       const form = dialog.querySelector('form')
       dialog.querySelector('[data-dismiss]').addEventListener('click', close)
+      markRequired(form)
       extraMount?.(form)
       form.addEventListener('submit', (event) => {
         event.preventDefault()

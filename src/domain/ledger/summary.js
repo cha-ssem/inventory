@@ -1,4 +1,4 @@
-import { addDays, toDateKey } from '../dates.js'
+import { toDateKey } from '../dates.js'
 import { KG_PER_TON, PRODUCTS } from './constants.js'
 
 // 장부 집계. entries는 취소를 뺀 기록(activeEntries)을 받는다. 날짜는 현지(한국) 날짜 기준.
@@ -37,19 +37,8 @@ export const summarize = (entries, range = {}) => {
   }
 }
 
-const daysBetween = (from, to) => {
-  const days = []
-  for (let day = from; day <= to; day = addDays(day, 1)) days.push(day)
-  return days
-}
-
-export const dailyTotals = (entries, { from, to, siteId }) => {
-  const shown = entries.filter((e) => isLoad(e) && inRange(e, { from, to, siteId }))
-  return daysBetween(from, to).map((date) => {
-    const today = shown.filter((e) => toDateKey(e.at) === date)
-    return { date, inKg: sum(today.filter((e) => e.kind === 'IN')), outKg: sum(today.filter((e) => e.kind === 'OUT')) }
-  })
-}
+// 일시는 글자가 아니라 시각으로 비교한다 (밀리초가 없는 일시도 섞일 수 있음)
+const timeOf = (iso) => Date.parse(iso)
 
 // 제품 야적량은 생산량을 따로 적지 않으므로 정기 실사값으로 본다. 실사 뒤 나간 출하량을 함께 보여 줘 판단을 돕는다.
 export const stockpiles = (entries) => {
@@ -57,7 +46,7 @@ export const stockpiles = (entries) => {
     .filter((e) => e.kind === 'COUNT')
     .reduce((acc, e) => {
       const key = `${e.siteId}|${e.product}`
-      return acc[key] && acc[key].at >= e.at ? acc : { ...acc, [key]: e }
+      return acc[key] && timeOf(acc[key].at) >= timeOf(e.at) ? acc : { ...acc, [key]: e }
     }, {})
   return Object.values(latest)
     .map((c) => ({
@@ -65,7 +54,7 @@ export const stockpiles = (entries) => {
       product: c.product,
       kg: c.kg,
       countedAt: c.at,
-      outSinceKg: sum(entries.filter((e) => e.kind === 'OUT' && e.siteId === c.siteId && e.product === c.product && e.at > c.at)),
+      outSinceKg: sum(entries.filter((e) => e.kind === 'OUT' && e.siteId === c.siteId && e.product === c.product && timeOf(e.at) > timeOf(c.at))),
     }))
     .sort((a, b) => a.siteId.localeCompare(b.siteId) || a.product.localeCompare(b.product))
 }

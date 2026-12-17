@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { summarize, dailyTotals, stockpiles, contractProgress, duplicateTicketIds } from '../../src/domain/ledger/summary.js'
+import { summarize, stockpiles, contractProgress, duplicateTicketIds } from '../../src/domain/ledger/summary.js'
 
 // 한국 시간 기준: 2026-12-16T15:30Z = 12-17 00:30
 const e = (over) => ({ id: over.id, kind: 'IN', at: '2026-12-17T01:00:00.000Z', siteId: 'ST-01', kg: 1000, ticketNo: '', partner: '한빛군청', ...over })
@@ -34,17 +34,19 @@ describe('summarize (기간 합계·회수율)', () => {
   })
 })
 
-describe('dailyTotals', () => {
-  it('기간의 날마다 반입·출하 합계 (기록 없는 날은 0)', () => {
-    expect(dailyTotals(entries, { from: '2026-12-15', to: '2026-12-17', siteId: 'ST-01' })).toEqual([
-      { date: '2026-12-15', inKg: 0, outKg: 0 },
-      { date: '2026-12-16', inKg: 4_000, outKg: 0 },
-      { date: '2026-12-17', inKg: 15_000, outKg: 12_000 },
-    ])
-  })
-})
-
 describe('stockpiles (제품 야적량: 가장 최근 실사값)', () => {
+  it('밀리초가 없는 일시(시트에서 고친 행)도 시간 순서대로 비교한다', () => {
+    const counts = [
+      e({ id: 'c0', kind: 'COUNT', product: 'SRF', kg: 1, at: '2026-12-16T01:00:00Z' }),
+      e({ id: 'c1', kind: 'COUNT', product: 'SRF', kg: 2, at: '2026-12-16T01:00:00.500Z' }),
+    ]
+    expect(stockpiles(counts)[0].kg).toBe(2)
+    expect(stockpiles([...counts].reverse())[0].kg).toBe(2)
+    const after = e({ id: 'o9', kind: 'OUT', product: 'SRF', kg: 7, at: '2026-12-16T01:00:00.900Z' })
+    const before = e({ id: 'o8', kind: 'OUT', product: 'SRF', kg: 5, at: '2026-12-16T01:00:00Z' })
+    expect(stockpiles([...counts, after, before])[0].outSinceKg).toBe(7)
+  })
+
   it('시설·제품마다 최근 실사값과, 실사 뒤 출하량을 함께 보여 준다', () => {
     const counts = [
       e({ id: 'c0', kind: 'COUNT', product: 'SRF', kg: 30_000, at: '2026-12-10T01:00:00.000Z' }),

@@ -17,6 +17,13 @@ const NO_DATA = html`<section class="panel"><div class="empty">
 </div></section>`
 
 const monthStart = (dateKey) => `${dateKey.slice(0, 8)}01`
+const DAY_CHECK_MS = 60_000 // 화면을 켜 둔 채 날짜가 바뀌었는지 1분마다 본다
+
+// 날짜가 바뀌면 기본값 그대로인 기간(이번 달 1일 ~ 오늘)을 새 날짜로 옮긴다. 사람이 고친 기간은 그대로 둔다.
+const rollDefaultPeriod = (form, shownDay, today) => {
+  if (form.elements.to.value === shownDay) form.elements.to.value = today
+  if (form.elements.from.value === monthStart(shownDay)) form.elements.from.value = monthStart(today)
+}
 
 const filtersForm = (sites, today) => html`<form class="filters ledger-filters" onsubmit="return false">
   <div class="field"><label for="lf-from">시작일</label><input class="input" type="date" id="lf-from" name="from" value="${monthStart(today)}" /></div>
@@ -43,7 +50,7 @@ const entriesTable = (list, siteName, duplicates) =>
   list.length === 0
     ? html`<div class="empty">조건에 맞는 기록이 없습니다.</div>`
     : html`<div class="table-wrap"><table class="ledger-table ledger-wrap table-cards">
-        <thead><tr><th>구분</th><th>계근 일시</th><th>시설</th><th class="num">톤</th><th>반입처/수요처</th><th>성상/제품</th><th>계근표</th><th>차량</th><th></th></tr></thead>
+        <thead><tr><th>구분</th><th>계근 일시</th><th>시설</th><th class="num">톤</th><th>반입처/수요처</th><th>성상/제품</th><th>계근표</th><th>차량</th><th><span class="sr-only">작업</span></th></tr></thead>
         <tbody>${list.slice(0, LIST_LIMIT).map((e) => entryRow(e, siteName, duplicates))}</tbody>
       </table></div>${list.length > LIST_LIMIT ? html`<p class="muted">최근 ${LIST_LIMIT}건만 보여 줍니다. 전체는 CSV로 내려받으세요.</p>` : ''}`
 
@@ -97,17 +104,20 @@ const drawBody = (root, { sites, entries, contracts, filters, today }) => {
 
 export const renderLedger = (container, { ledger, inspection }) => {
   const sites = () => inspection.getState().sites
-  const today = toDateKey(new Date())
-  setHtml(container, layout(sites(), today))
+  let shownDay = toDateKey(new Date())
+  setHtml(container, layout(sites(), shownDay))
   const form = qs(container, '.ledger-filters')
-  const filters = () => ({ ...formValues(form), from: form.elements.from.value || addDays(today, -3650) })
+  const filters = (today) => ({ ...formValues(form), from: form.elements.from.value || addDays(today, -3650) })
 
   const draw = () => {
+    const today = toDateKey(new Date())
+    if (today !== shownDay) rollDefaultPeriod(form, shownDay, today)
+    shownDay = today
     const hasSites = sites().length > 0
     qs(container, '.ledger-actions').hidden = !hasSites
     qs(container, '.ledger-main').hidden = !hasSites
     setHtml(qs(container, '.ledger-empty'), hasSites ? '' : NO_DATA)
-    if (hasSites) drawBody(container, { sites: sites(), entries: ledger.entries(), contracts: ledger.contracts(), filters: filters(), today })
+    if (hasSites) drawBody(container, { sites: sites(), entries: ledger.entries(), contracts: ledger.contracts(), filters: filters(today), today })
   }
 
   const actions = {
@@ -125,7 +135,8 @@ export const renderLedger = (container, { ledger, inspection }) => {
       if (contract) confirmDeleteContract({ ledger, contract })
     },
     csv: () => {
-      const list = filtered(ledger.entries(), filters())
+      const today = toDateKey(new Date())
+      const list = filtered(ledger.entries(), filters(today))
       downloadFile(`반입출하장부_${today}.csv`, ledgerCsv(list, sites()), 'text/csv;charset=utf-8')
       toast(`${formatNumber(list.length)}건을 CSV로 내려받았습니다.`, 'success')
     },
@@ -139,7 +150,11 @@ export const renderLedger = (container, { ledger, inspection }) => {
   draw()
   const offLedger = ledger.subscribe(draw)
   const offInspection = inspection.subscribe(draw)
+  const dayTimer = setInterval(() => {
+    if (toDateKey(new Date()) !== shownDay) draw()
+  }, DAY_CHECK_MS)
   return () => {
+    clearInterval(dayTimer)
     offLedger()
     offInspection()
   }

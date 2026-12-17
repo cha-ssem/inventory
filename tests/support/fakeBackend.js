@@ -9,7 +9,7 @@ export const FAKE_TOKEN = 'e2etoken0123456789'
 const loadLogic = () => {
   const here = dirname(fileURLToPath(import.meta.url))
   const gs = vm.createContext({})
-  for (const file of ['Logic.gs', 'OcrLogic.gs', 'InspectionLogic.gs', 'ReportLogic.gs', 'ReportSubmitLogic.gs', 'ReportSyncLogic.gs']) vm.runInContext(readFileSync(resolve(here, '../../apps-script', file), 'utf-8'), gs)
+  for (const file of ['Logic.gs', 'OcrLogic.gs', 'InspectionLogic.gs', 'LedgerLogic.gs', 'ReportLogic.gs', 'ReportSubmitLogic.gs', 'ReportSyncLogic.gs']) vm.runInContext(readFileSync(resolve(here, '../../apps-script', file), 'utf-8'), gs)
   return gs
 }
 
@@ -20,6 +20,8 @@ export const createFakeBackend = ({ token = FAKE_TOKEN } = {}) => {
   const db = { parts: [], transactions: [], version: 'v1', revision: 0, online: true, hooks: {}, requests: [], ocrResult: null, ocrFiles: [], mappings: [],
     // 현장점검 시트. inspectionSupported=false면 점검 기능이 없던 예전 배포처럼 응답한다
     sites: [], machines: [], events: [], inspectionSupported: true,
+    // 반입·출하 장부 시트 (ledger_v1·contracts_v1). ledgerSupported=false면 장부 기능이 없던 예전 배포처럼 응답한다
+    ledger: [], contracts: [], ledgerSupported: true, ledgerSchema: gs.LEDGER_SCHEMA,
     // inspectionSchema: 응답에 넣는 데이터 형식 번호. undefined면 형식 번호가 없던 예전(수중 로봇) 배포처럼 응답한다
     inspectionSchema: gs.INSP_SCHEMA,
     // reportResult: reportDraft 요청에 돌려줄 AI 문단 또는 { ok: false, ... } 오류. reportInputs: 받은 보고서 데이터
@@ -89,6 +91,24 @@ export const createFakeBackend = ({ token = FAKE_TOKEN } = {}) => {
         total: db.events.length, lastRowId: db.events.at(-1)?.id ?? null,
       }
     },
+    ledgerPush: (req) => {
+      const plan = gs.planLedgerPush({ eventIds: db.ledger.map((e) => e.id), contracts: db.contracts }, req)
+      db.contracts = plan.contractUpserts.reduce(
+        (acc, u) => (u.rowIndex === null ? [...acc, u.item] : acc.map((x, i) => (i === u.rowIndex ? u.item : x))),
+        db.contracts,
+      )
+      db.ledger = [...db.ledger, ...plan.appendEvents]
+      return { ok: true, schema: db.ledgerSchema, acceptedIds: plan.acceptedIds, duplicateIds: plan.duplicateIds, rejected: plan.rejected, rejectedContracts: plan.rejectedContracts, total: db.ledger.length }
+    },
+    ledgerPull: (req) => {
+      const offset = Number(req.offset) || 0
+      const full = gs.needsFullEventPull(offset, req.lastRowId, offset > 0 ? db.ledger[offset - 1]?.id ?? null : null)
+      const valid = gs.filterValidLedgerEvents(db.ledger.slice(full ? 0 : offset))
+      return {
+        ok: true, schema: db.ledgerSchema, full, contracts: db.contracts.filter((c) => gs.validateLedgerContract(c, true).ok), events: valid.events, invalidCount: valid.invalidCount,
+        total: db.ledger.length, lastRowId: db.ledger.at(-1)?.id ?? null,
+      }
+    },
     reportDraft: (req) => {
       const input = gs.sanitizeReportInput(req.report)
       if (!input.ok) return input
@@ -149,6 +169,8 @@ export const createFakeBackend = ({ token = FAKE_TOKEN } = {}) => {
     if (!gs.checkToken(req.token, token)) return { ok: false, code: 'UNAUTHORIZED', error: '연결 토큰이 맞지 않습니다.' }
     const isInspection = req.action === 'inspPush' || req.action === 'inspPull'
     if (isInspection && !db.inspectionSupported) return { ok: false, code: 'BAD_REQUEST', error: '알 수 없는 요청입니다.' }
+    const isLedger = req.action === 'ledgerPush' || req.action === 'ledgerPull'
+    if (isLedger && !db.ledgerSupported) return { ok: false, code: 'UNKNOWN_ACTION', error: '알 수 없는 요청입니다. Apps Script를 최신 버전으로 다시 배포하세요.' }
     const isReportSync = req.action === 'reportPush' || req.action === 'reportPull'
     if (isReportSync && !db.reportSyncSupported) return { ok: false, code: 'UNKNOWN_ACTION', error: '알 수 없는 요청입니다. Apps Script를 최신 버전으로 다시 배포하세요.' }
     const handler = handlers[req.action]
