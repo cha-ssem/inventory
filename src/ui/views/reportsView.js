@@ -18,14 +18,14 @@ const reportTable = (reports) =>
   reports.length === 0
     ? html`<div class="empty">아직 만든 보고서가 없습니다. [새 보고서]를 눌러 보세요.</div>`
     : html`<div class="table-wrap">
-        <table>
+        <table class="report-list-table">
           <thead><tr><th>종류</th><th>보고서</th><th>현장·시설</th><th>상태</th><th class="num">버전</th><th>고친 일시</th></tr></thead>
           <tbody>
             ${reports.map(
               (r) => html`<tr data-report-id="${r.reportId}">
                 <td class="nowrap">${kindBadge(r)}</td>
-                <td><a href="#/report?id=${encodeURIComponent(r.reportId)}">${r.title}</a></td>
-                <td>${r.siteNames.length > 2 ? `${r.siteNames.slice(0, 2).join(', ')} 외 ${r.siteNames.length - 2}곳` : r.siteNames.join(', ')}</td>
+                <td class="wrap"><a href="#/report?id=${encodeURIComponent(r.reportId)}">${r.title}</a></td>
+                <td class="wrap">${r.siteNames.length > 2 ? `${r.siteNames.slice(0, 2).join(', ')} 외 ${r.siteNames.length - 2}곳` : r.siteNames.join(', ')}</td>
                 <td>${reportStatusBadge(r.status)}</td>
                 <td class="num">${r.version}</td>
                 <td class="nowrap">${formatDateTime(r.updatedAt)}</td>

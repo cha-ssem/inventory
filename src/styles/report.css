@@ -51,6 +51,12 @@
   min-width: 0;
 }
 
+/* 제목이 길어 단추가 다음 줄로 내려가도 오른쪽에 붙인다 */
+.page-head .actions {
+  margin-left: auto;
+  justify-content: flex-end;
+}
+
 .page-head .actions .badge {
   align-self: center;
   white-space: nowrap;
@@ -284,5 +290,20 @@
   .grid-3.compact,
   .rs-split {
     grid-template-columns: 1fr;
+  }
+}
+
+/* 보고서 목록: 가로 스크롤막대가 생기지 않게 보고서 제목·현장은 칸 안에서 낱말 단위로 줄바꿈하고,
+   종류·상태 배지·버전·고친 일시는 한 줄로 둔다 (공통 표 스타일은 모든 칸이 한 줄) */
+.report-list-table td.wrap {
+  white-space: normal;
+  word-break: keep-all;
+  overflow-wrap: break-word;
+}
+@media (min-width: 721px) and (max-width: 1100px) {
+  .report-list-table th,
+  .report-list-table td {
+    padding-left: 0.45rem;
+    padding-right: 0.45rem;
   }
 }
