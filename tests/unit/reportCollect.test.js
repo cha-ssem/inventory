@@ -50,7 +50,8 @@ describe('collectReport', () => {
   it('고른 현장만 담는다', () => {
     const report = collectReport(requests, masters, { from: '2026-10-01', to: '2026-10-19', siteIds: ['ST-01'] })
     expect(report.completed.every((c) => c.siteId === 'ST-01')).toBe(true)
-    expect(report.completed).toHaveLength(3)
+    // 정기 점검·모터 과전류·로그 베어링 + 10-03 송풍 풍량 저하(센서)
+    expect(report.completed).toHaveLength(4)
   })
 
   it('기간 안에 들어온 새 요청과, 기간 끝에 아직 열려 있던 요청을 따로 모은다', () => {
@@ -71,7 +72,7 @@ describe('collectReport', () => {
   it('요약 숫자: 완료(결과별)·새 요청·열린 요청·긴급 열린 요청·사용 부품 수량', () => {
     const report = collectReport(requests, masters, { from: '2026-10-01', to: '2026-10-19', siteIds: allSites })
     expect(report.stats).toEqual({
-      completed: 7, ok: 3, issue: 4, fail: 0, newRequests: 11, open: 3, urgentOpen: 1, partsUsed: 7,
+      completed: 10, ok: 3, issue: 7, fail: 0, newRequests: 14, open: 3, urgentOpen: 1, partsUsed: 7,
     })
   })
 

@@ -5,6 +5,7 @@ import { isValidInspectionState } from '../../src/domain/inspection/validation.j
 import { isValidPart, isValidTransaction } from '../../src/domain/backup.js'
 import { MODEL_METRICS, SECTORS } from '../../src/domain/inspection/constants.js'
 import { foldRequests } from '../../src/domain/inspection/flow.js'
+import { faultCounts } from '../../src/domain/inspection/dashboardPanels.js'
 
 const NOW = '2026-10-19T09:00:00.000Z'
 
@@ -64,7 +65,7 @@ describe('generateInspectionSample', () => {
     const kept = [...requests.values()].reduce((sum, r) => sum + r.history.length, 0)
     expect(kept).toBe(sample.events.length)
     const statuses = [...requests.values()].map((r) => r.status)
-    expect(statuses.filter((s) => s === 'COMPLETED')).toHaveLength(7)
+    expect(statuses.filter((s) => s === 'COMPLETED')).toHaveLength(13)
     expect(new Set(statuses)).toEqual(new Set(['COMPLETED', 'REQUESTED', 'ASSIGNED', 'IN_PROGRESS', 'CANCELLED']))
   })
 
@@ -112,5 +113,21 @@ describe('generateMachineStock', () => {
 
   it('품번은 RC- 로 시작해서 삼광 부품(SK-)과 겹치지 않는다', () => {
     MACHINE_PARTS.forEach((p) => expect(p.partNo).toMatch(/^RC-[A-Z]+-\d{3}$/))
+  })
+})
+
+describe('샘플의 센서 요청 (이상 종류별 건수 시연)', () => {
+  it('최근 30일 이상 종류별 횟수에 차이가 난다: 건조기 과열 4 · 모터 과전류 3 · 진동 이상 2 · 베어링 과열 1 · 송풍 풍량 저하 1', () => {
+    const now = '2026-12-17T09:00:00.000Z'
+    const sample = generateInspectionSample({ now })
+    const requests = [...foldRequests(sample.events).values()]
+    const { rows } = faultCounts({ requests, now })
+    expect(rows.map((r) => [r.label, r.count])).toEqual([
+      ['건조기 과열', 4],
+      ['모터 과전류', 3],
+      ['진동 이상', 2],
+      ['베어링 과열', 1],
+      ['송풍 풍량 저하', 1],
+    ])
   })
 })

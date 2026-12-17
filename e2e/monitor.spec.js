@@ -46,7 +46,8 @@ test.describe('센서 모니터링', () => {
     await card.getByRole('button', { name: '이상 넣기' }).click()
     await expect(page.getByTestId('alert-feed')).toContainText('재발생')
     await page.goto('/#/inspection?id=RC-R-009')
-    await expect(page.locator('.detail-list')).toContainText('재발생 1회')
+    // 샘플에 이미 재발생 2회가 있어 하나 더 쌓이면 3회
+    await expect(page.locator('.detail-list')).toContainText('재발생 3회')
   })
 
   test('자동 생성을 끄면 이상이 보여도 요청을 만들지 않는다', async ({ page }) => {

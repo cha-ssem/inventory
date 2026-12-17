@@ -12,6 +12,24 @@ const [KIM, LEE, PARK, CHOI] = SAMPLE_INSPECTORS
 
 // 시연 이야기: 지난 2주의 완료된 점검(보고서용)과 지금 열려 있는 요청.
 // steps: [구분, 며칠 전, 그날 지금보다 몇 분 전, 담당, 내용]. ID가 고정이라 여러 기기에서 불러와도 겹치지 않는다.
+const MONITOR = '센서 감시'
+const RULE_META = {
+  'motor-overcurrent': { priority: 'HIGH', title: '모터 과전류 (이물질 걸림 의심)' },
+  'dryer-hot': { priority: 'HIGH', title: '건조기 과열' },
+  'vibration-high': { priority: 'MID', title: '진동 이상' },
+  'airflow-low': { priority: 'MID', title: '송풍 풍량 저하 (선별 효율 떨어짐)' },
+}
+
+// 센서가 만들고 그날 바로 끝낸 요청 (보고서 기간 2주보다 앞)
+const sensorDone = (no, siteId, machineId, ruleId, daysAgo, who, reading, findings, actions) => ({
+  no, siteId, machineId, source: 'SENSOR', ruleId, reading, ...RULE_META[ruleId],
+  steps: [
+    ['ASSIGN', daysAgo, 300, who, { assignee: who }],
+    ['START', daysAgo, 240, who, {}],
+    ['COMPLETE', daysAgo, 120, who, { result: 'ISSUE', findings, actions, usedParts: [] }],
+  ],
+})
+
 const SCENARIOS = [
   {
     no: 1, siteId: 'ST-01', machineId: 'EQ-01', source: 'MANUAL', priority: 'MID', title: '파쇄기 정기 점검 (칼날·파쇄축)',
@@ -72,7 +90,11 @@ const SCENARIOS = [
   { no: 8, siteId: 'ST-02', machineId: 'EQ-04', source: 'MANUAL', priority: 'MID', title: '건조기 배출 함수율 확인', steps: [] },
   {
     no: 9, siteId: 'ST-02', machineId: 'EQ-04', source: 'SENSOR', priority: 'HIGH', ruleId: 'dryer-hot', title: '건조기 과열', reading: { metric: 'dryerTemp', value: 172 },
-    steps: [['ASSIGN', 0, 60, PARK, { assignee: PARK }]],
+    steps: [
+      ['ASSIGN', 0, 60, PARK, { assignee: PARK }],
+      ['RECUR', 0, 40, MONITOR, { reading: { metric: 'dryerTemp', value: 168 } }],
+      ['RECUR', 0, 20, MONITOR, { reading: { metric: 'dryerTemp', value: 175 } }],
+    ],
   },
   {
     no: 10, siteId: 'ST-05', machineId: 'EQ-05', source: 'MANUAL', priority: 'LOW', title: '컨베이어 체인 장력 점검',
@@ -85,6 +107,13 @@ const SCENARIOS = [
     no: 11, siteId: 'ST-06', machineId: 'EQ-01', source: 'MANUAL', priority: 'LOW', title: '처리현장 이동식 파쇄 시운전',
     steps: [['CANCEL', 2, 300, KIM, { reason: '지자체 반입 일정 변경으로 다시 잡음' }]],
   },
+  // 지난달 중순~이번 달 초 센서 감지 (이상 종류별 건수에 차이가 보이도록). 부품은 쓰지 않아 재고는 그대로
+  sensorDone(12, 'ST-01', 'EQ-01', 'motor-overcurrent', 24, PARK, { metric: 'motorCurrent', value: 165 }, '파쇄축에 비닐·끈이 감김.', '이물질 제거, 시운전 정상.'),
+  sensorDone(13, 'ST-01', 'EQ-01', 'motor-overcurrent', 19, KIM, { metric: 'motorCurrent', value: 158 }, '투입구에 대형 목재 걸림.', '걸린 목재 제거, 투입 작업자 교육.'),
+  sensorDone(14, 'ST-02', 'EQ-04', 'dryer-hot', 21, CHOI, { metric: 'dryerTemp', value: 166 }, '온도 센서 오염으로 실제보다 높게 읽힘.', '센서 청소 후 재확인.'),
+  sensorDone(15, 'ST-03', 'EQ-03', 'vibration-high', 17, LEE, { metric: 'vibration', value: 12.4 }, '고정 앵커 볼트 2개 풀림.', '볼트 재체결, 진동 정상.'),
+  sensorDone(16, 'ST-03', 'EQ-03', 'vibration-high', 15, LEE, { metric: 'vibration', value: 11.1 }, '회전체 한쪽에 이물질 들러붙음.', '청소 후 균형 확인.'),
+  sensorDone(17, 'ST-01', 'EQ-02', 'airflow-low', 16, CHOI, { metric: 'airflow', value: 98 }, '흡입 필터 막힘.', '필터 청소.'),
 ]
 
 // 요청은 첫 단계보다 앞선 시각에 만든다 (열린 요청은 하루 전 또는 오늘 아침)

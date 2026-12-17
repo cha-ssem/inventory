@@ -161,7 +161,7 @@ for (const width of [1280, 1024, 800]) {
     await page.goto('/#/inspections')
     await page.getByLabel('상태').selectOption('all')
     const wrap = page.locator('.table-wrap:has(.inspection-table)')
-    await expect(wrap.locator('tbody tr')).toHaveCount(11)
+    await expect(wrap.locator('tbody tr')).toHaveCount(17)
     const [scrollW, clientW] = await wrap.evaluate((el) => [el.scrollWidth, el.clientWidth])
     expect(scrollW).toBeLessThanOrEqual(clientW)
     // 요청 일시는 모든 행에서 한 줄
