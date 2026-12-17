@@ -3,6 +3,7 @@ import { isOpenStatus } from '../../domain/inspection/flow.js'
 import { STATUSES } from '../../domain/inspection/constants.js'
 import { formValues, formatNumber, html, qs, setHtml } from '../dom.js'
 import { openRequestForm } from '../components/inspectionForms.js'
+import { inspectionDashboardPanels } from '../components/inspectionDashboardPanels.js'
 import { option, priorityBadge, sectionBanner, sourceLabel, statusBadge } from '../inspectionFormat.js'
 
 const statCard = (label, value, kind, testId) => html`<div class="stat-card ${kind}" data-testid="${testId}">
@@ -54,7 +55,7 @@ const NO_DATA = html`<div class="empty">
 
 const siteOptions = (sites, selected) => html`${option('', '전체 현장', selected)}${sites.map((s) => option(s.siteId, s.name, selected))}`
 
-export const renderInspections = (container, { inspection, query, navigate }) => {
+export const renderInspections = (container, { inspection, store, query, navigate }) => {
   const initialStatus = query.get('status') || 'open'
   // 시설 현황 카드에서 넘어오면 그 현장으로 걸러 보여 준다 (처음 한 번만)
   let initialSite = query.get('site') || ''
@@ -65,6 +66,7 @@ export const renderInspections = (container, { inspection, query, navigate }) =>
         <div class="actions"><button type="button" class="btn btn-primary" data-action="new">점검 요청 등록</button></div>
       </div>
       <div class="stats-slot"></div>
+      <div class="panels-slot"></div>
       <section class="panel">
         <form class="filters" onsubmit="return false">
           <div class="field">
@@ -97,11 +99,17 @@ export const renderInspections = (container, { inspection, query, navigate }) =>
     setHtml(form.elements.siteId, siteOptions(state.sites, selectedSite))
     if (!hasData) {
       setHtml(qs(container, '.stats-slot'), '')
+      setHtml(qs(container, '.panels-slot'), '')
       qs(container, '.summary').textContent = ''
       return setHtml(qs(container, '.table-area'), NO_DATA)
     }
     const shown = inspection.listRequests(formValues(form))
-    setHtml(qs(container, '.stats-slot'), stats(inspection.listRequests()))
+    const all = inspection.listRequests()
+    setHtml(qs(container, '.stats-slot'), stats(all))
+    setHtml(
+      qs(container, '.panels-slot'),
+      inspectionDashboardPanels({ requests: all, sites: state.sites, machines: state.machines, parts: store.getState().parts, stockMap: store.getStockMap(), now: new Date().toISOString() }),
+    )
     qs(container, '.summary').textContent = `${shown.length}건`
     setHtml(qs(container, '.table-area'), requestTable(shown, state))
   }
@@ -113,5 +121,11 @@ export const renderInspections = (container, { inspection, query, navigate }) =>
     if (row && !event.target.closest('a')) navigate(`/inspection?id=${encodeURIComponent(row.dataset.requestId)}`)
   })
   draw()
-  return inspection.subscribe(draw)
+  // 부품 재고가 바뀌면(입출고·점검 완료) 막힌 요청도 다시 본다
+  const unsubscribeInspection = inspection.subscribe(draw)
+  const unsubscribeStore = store.subscribe(draw)
+  return () => {
+    unsubscribeInspection()
+    unsubscribeStore()
+  }
 }

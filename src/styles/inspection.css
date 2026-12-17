@@ -255,3 +255,64 @@ ul.plain {
   border-color: var(--danger);
   background: var(--danger-soft);
 }
+
+/* 현장점검 대시보드: 부품 때문에 막힌 요청 · 자주 고장 나는 설비 */
+.insp-panels {
+  margin-bottom: 1.25rem;
+}
+.blocked-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 0.75rem;
+}
+.blocked-item {
+  border-left: 3px solid var(--danger, #c0392b);
+  padding: 0.25rem 0 0.25rem 0.75rem;
+}
+.blocked-head {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  font-weight: 600;
+}
+.blocked-parts {
+  margin: 0.3rem 0 0;
+  padding-left: 1.1rem;
+  font-size: 0.9rem;
+}
+.blocked-parts .short {
+  color: var(--danger, #c0392b);
+  font-weight: 600;
+}
+.insp-panels .note {
+  font-size: 0.8rem;
+  margin: 0.75rem 0 0;
+}
+.frequent-table td.wrap {
+  white-space: normal;
+  word-break: keep-all;
+  overflow-wrap: break-word;
+}
+.frequent-table td .muted {
+  font-size: 0.8rem;
+  font-weight: 400;
+}
+.frequent-table .nowrap {
+  white-space: nowrap;
+}
+/* 좁은 휴대폰: 설비 이름도 줄바꿈하고 칸 여백을 줄여 표가 칸 안에 들어가게 */
+@media (max-width: 480px) {
+  .frequent-table .nowrap {
+    white-space: normal;
+  }
+  .frequent-table th,
+  .frequent-table td {
+    padding-left: 0.35rem;
+    padding-right: 0.35rem;
+  }
+}
+.frequent-table .when {
+  white-space: nowrap;
+}

@@ -12,6 +12,16 @@ for (const width of [412, 360]) {
       await loadInspectionSample(page)
     })
 
+    test('현장점검 대시보드의 막힌 요청·자주 고장 나는 설비 칸도 가로로 넘치지 않는다', async ({ page }) => {
+      await page.goto('/#/inspections')
+      await expect(page.getByTestId('frequent-machines').locator('tbody tr').first()).toBeVisible()
+      await expect(page.getByTestId('blocked-requests').locator('.blocked-item')).toHaveCount(1)
+      expect(await fitsWidth(page)).toBe(true)
+      const wrap = page.getByTestId('frequent-machines').locator('.table-wrap')
+      const { scroll, client } = await wrap.evaluate((el) => ({ scroll: el.scrollWidth, client: el.clientWidth }))
+      expect(scroll).toBeLessThanOrEqual(client)
+    })
+
     test('메뉴는 옆으로 밀지 않아도 모두 보이고, 입출고와 확장 메뉴가 두 줄로 나뉜다', async ({ page }) => {
       await page.goto('/#/')
       const links = page.locator('.app-nav a')

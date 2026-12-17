@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test'
-import { loadInspectionSample, loadSample } from './helpers.js'
+import { loadInspectionSample, loadSample, scanAndSubmit } from './helpers.js'
 
 test.describe('현장점검 확장', () => {
   test('샘플을 불러오면 기존 입출고 데이터는 두고 설비 부품과 재고만 더한다', async ({ page }) => {
@@ -87,8 +87,13 @@ test.describe('현장점검 흐름', () => {
     const panel = page.getByTestId('part-request')
     await expect(panel).toContainText('RC-EQ-009')
     await expect(panel).toContainText('건조기 히터')
-    // 초기 재고 2×3=6, 요청 1개
-    await expect(panel.locator('tr[data-part-no="RC-EQ-009"] .stock')).toHaveText('6')
+    // 샘플은 히터 6개를 모두 다른 시설로 보내 재고 0 → 부족. 2개 입고하면 출고 가능
+    await expect(panel.locator('tr[data-part-no="RC-EQ-009"] .stock')).toHaveText('0')
+    await expect(panel.locator('tr[data-part-no="RC-EQ-009"] .part-state')).toHaveText('재고 부족')
+    await page.goto('/#/inbound')
+    await scanAndSubmit(page, 'RC-EQ-009', { qty: 2, worker: '김설비' })
+    await page.goto('/#/inspection?id=RC-R-009')
+    await expect(panel.locator('tr[data-part-no="RC-EQ-009"] .stock')).toHaveText('2')
     await expect(panel.locator('tr[data-part-no="RC-EQ-009"] .part-state')).toHaveText('출고 가능')
 
     await page.getByRole('button', { name: '점검 시작' }).click()
@@ -102,7 +107,7 @@ test.describe('현장점검 흐름', () => {
 
     await expect(page.getByTestId('part-request')).toHaveCount(0)
     await page.goto('/#/stock')
-    await expect(page.locator('tr[data-part-no="RC-EQ-009"] td.stock')).toHaveText('5')
+    await expect(page.locator('tr[data-part-no="RC-EQ-009"] td.stock')).toHaveText('1')
   })
 
   test('재고보다 많이 쓰면 완료되지 않고 이유를 보여 준다', async ({ page }) => {

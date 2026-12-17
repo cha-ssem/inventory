@@ -131,7 +131,20 @@ export const generateInspectionSample = ({ now = new Date().toISOString() } = {}
   return { sites, machines, events }
 }
 
-// 입출고 데이터에 더할 설비 부품: 첫 입고 + 샘플 점검에서 쓴 부품의 출고 기록
+// 다른 시설 지원으로 내보낸 예비품. 건조기 히터를 모두 보내 두어서 열린 「건조기 과열」 요청이
+// 현장점검 대시보드의 「부품 때문에 막힌 요청」에 보이게 한다 (시연용)
+const TRANSFERS = [{ partNo: 'RC-EQ-009', partner: '새솔시 생활폐기물 선별장', daysAgo: 3 }]
+
+const transfers = (parts, timeAt) =>
+  TRANSFERS.map((t, i) => {
+    const part = parts.find((p) => p.partNo === t.partNo)
+    return {
+      id: `RC-MOVE-${pad(i + 1)}`, type: 'OUT', partNo: t.partNo, qty: part.safetyStock * OPENING_MULTIPLIER,
+      partner: t.partner, worker: KIM, memo: '다른 시설 지원 (예비품 전량)', refId: null, createdAt: timeAt(t.daysAgo, 0),
+    }
+  })
+
+// 입출고 데이터에 더할 설비 부품: 첫 입고 + 다른 시설 지원 + 샘플 점검에서 쓴 부품의 출고 기록
 export const generateMachineStock = ({ now = new Date().toISOString() } = {}) => {
   const timeAt = makeTimeAt(now)
   const openingAt = timeAt(OPENING_AGE_DAYS, 0)
@@ -147,5 +160,5 @@ export const generateMachineStock = ({ now = new Date().toISOString() } = {}) =>
       partner: '현장점검', worker: e.actor, memo: `점검 ${e.requestId}`, refId: null, createdAt: e.at,
     })),
   )
-  return { parts, transactions: [...openings, ...outs] }
+  return { parts, transactions: [...openings, ...transfers(parts, timeAt), ...outs].sort((a, b) => a.createdAt.localeCompare(b.createdAt)) }
 }
