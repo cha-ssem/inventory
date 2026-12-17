@@ -78,8 +78,7 @@ textarea {
   flex-wrap: wrap;
   align-items: center;
   column-gap: 1.5rem;
-  /* 제목 줄과 메뉴 줄을 본문(main: 최대 너비 1200px, 좌우 여백 1.25rem)과 같은 위치에서 시작 */
-  padding: 0 max(1.25rem, calc((100% - var(--content-max)) / 2 + 1.25rem));
+  padding: 0 1.25rem;
   background: #132a4a;
   color: #fff;
 }
@@ -90,7 +89,6 @@ textarea {
   gap: 0.5rem;
   font-weight: 700;
   white-space: nowrap;
-  flex-basis: 100%;
   padding: 0.7rem 0 0.1rem;
 }
 
@@ -105,8 +103,11 @@ textarea {
   display: flex;
   flex: 1;
   min-width: 0;
-  /* 메뉴 글자(링크 안쪽 여백 다음)가 본문 시작선에 오게 */
-  margin-left: calc(-1 * var(--nav-pad-x));
+  /* 메뉴는 둘째 줄 전체를 쓰고, 첫 메뉴 글자(링크 안쪽 여백 다음)가 본문 시작선에 오게.
+     본문 시작선 = 화면 가운데 최대 너비(--content-max) 상자의 왼쪽 + 1.25rem, 헤더 안쪽 여백(1.25rem)은 이미 있음 */
+  flex-basis: 100%;
+  order: 2;
+  margin-left: calc(max(0px, (100% + 2.5rem - var(--content-max)) / 2) - var(--nav-pad-x));
   gap: 0.25rem;
   overflow-x: auto;
   scrollbar-width: none;
@@ -192,6 +193,7 @@ main {
     overflow-x: visible;
     --nav-pad-x: 0.5rem;
     gap: 0;
+    order: 0;
     margin-left: 0;
     /* 첫 메뉴 글자가 본문 좌우 여백(1rem)에 맞게 */
     padding: 0 calc(1rem - var(--nav-pad-x));
