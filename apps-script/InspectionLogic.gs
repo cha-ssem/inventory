@@ -61,7 +61,8 @@ function isPartLine(u) {
   return Boolean(u && typeof u.partNo === 'string' && u.partNo && isPositiveInteger(u.qty))
 }
 
-// 요청의 필요 부품(부품 출고 요청)은 없어도 된다. 받을 때(쓰기) 엄격하게 막고, 앱은 읽을 때 맞는 줄만 쓴다
+// 요청의 필요 부품(부품 출고 요청)은 없어도 된다. 기기에서 받을 때(쓰기)만 엄격하게 막는다 (WRITE_ONLY_CHECKS).
+// 시트에서 기기로 돌려줄 때는 보지 않는다: 손으로 고친 행 때문에 요청 전체가 사라지지 않게 하고, 앱이 맞는 줄만 쓴다
 function isOptionalPartList(list) {
   return list === undefined || (Array.isArray(list) && list.length <= INSP_LIMITS.maxParts && list.every(isPartLine))
 }
@@ -73,8 +74,7 @@ function isPositiveInteger(v) {
 // 종류별로 화면이 쓰는 항목이 있는지 본다 (없으면 화면이 그리다 멈춤)
 var PAYLOAD_CHECKS = {
   REQUEST: function (p) {
-    if (!(cleanText(p.siteId) && cleanText(p.machineId) && cleanText(p.title))) return '요청에 현장·설비·제목이 없습니다.'
-    return isOptionalPartList(p.requestedParts) || '부품 출고 요청 형식이 올바르지 않습니다.'
+    return Boolean(cleanText(p.siteId) && cleanText(p.machineId) && cleanText(p.title)) || '요청에 현장·설비·제목이 없습니다.'
   },
   ASSIGN: function (p) {
     return typeof p.assignee === 'string' || '배정에 담당자가 없습니다.'
@@ -94,8 +94,16 @@ var PAYLOAD_CHECKS = {
   },
 }
 
+// 기기에서 받아 저장할 때만 보는 선택 항목 검사
+var WRITE_ONLY_CHECKS = {
+  REQUEST: function (p) {
+    return isOptionalPartList(p.requestedParts) || '부품 출고 요청 형식이 올바르지 않습니다.'
+  },
+}
+
 // 내용(payload)은 앱이 만든 JSON 객체 그대로 저장한다. 크기와 종류별 필수 항목을 확인한다.
-function validateIncomingEvent(e) {
+// forRead: 시트에서 기기로 돌려줄 때(true)는 WRITE_ONLY_CHECKS를 건너뛴다
+function validateIncomingEvent(e, forRead) {
   if (!e) return { ok: false, reason: '이벤트가 없습니다.' }
   if (!isValidEventId(e.id) || !isValidEventId(e.requestId)) return { ok: false, reason: 'ID 형식이 올바르지 않습니다.' }
   if (!INSP_EVENT_TYPES[e.type]) return { ok: false, reason: '알 수 없는 구분입니다.' }
@@ -107,6 +115,8 @@ function validateIncomingEvent(e) {
   if (JSON.stringify(p).length > INSP_LIMITS.maxPayload) return { ok: false, reason: '내용이 너무 깁니다.' }
   var check = PAYLOAD_CHECKS[e.type](p)
   if (check !== true) return { ok: false, reason: check }
+  var writeCheck = !forRead && WRITE_ONLY_CHECKS[e.type] ? WRITE_ONLY_CHECKS[e.type](p) : true
+  if (writeCheck !== true) return { ok: false, reason: writeCheck }
   return { ok: true, value: { id: e.id, requestId: e.requestId, type: e.type, at: e.at, actor: actor, payload: p } }
 }
 
@@ -241,7 +251,7 @@ function filterValidEvents(events) {
   var seen = {}
   var invalidCount = 0
   events.forEach(function (event) {
-    var result = validateIncomingEvent(event)
+    var result = validateIncomingEvent(event, true)
     if (result.ok && !seen[result.value.id]) {
       seen[result.value.id] = true
       valid.push(result.value)

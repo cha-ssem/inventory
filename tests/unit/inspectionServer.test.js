@@ -140,6 +140,28 @@ describe('filterValidEvents 중복', () => {
   })
 })
 
+describe('부품 출고 요청: 받을 때만 엄격하게', () => {
+  const badParts = { ...event, id: 'E-9', payload: { ...event.payload, requestedParts: [{ partNo: 'RC-EQ-001', qty: 0 }] } }
+
+  it('기기가 보낸 요청의 부품 목록이 틀리면 시트에 저장하지 않는다', () => {
+    const plan = gs.planInspectionPush({ sites: [site], machines: [machine], eventIds: [] }, { events: [badParts] })
+    expect(plan.appendEvents).toHaveLength(0)
+    expect(plan.rejected[0].reason).toMatch(/부품 출고 요청/)
+  })
+
+  it('시트에서 부품 목록만 틀어진 요청은 기기로 돌려줄 때 버리지 않는다 (배정·완료 기록이 갈 곳을 잃지 않게)', () => {
+    const rows = [gs.eventToRow(badParts, LATER)].map(gs.rowToEvent)
+    const result = gs.filterValidEvents(rows)
+    expect(result.events.map((e) => e.id)).toEqual(['E-9'])
+    expect(result.invalidCount).toBe(0)
+  })
+
+  it('돌려줄 때도 필수 항목(현장·설비·제목)이 없으면 걸러 낸다', () => {
+    const noTitle = { ...event, id: 'E-8', payload: { ...event.payload, title: '' } }
+    expect(gs.filterValidEvents([gs.eventToRow(noTitle, LATER)].map(gs.rowToEvent)).invalidCount).toBe(1)
+  })
+})
+
 describe('needsFullEventPull', () => {
   it('처음 받거나, 받은 위치 직전 행 ID가 다르면(행 삭제·정렬) 전체를 다시 보낸다', () => {
     expect(gs.needsFullEventPull(0, null, null)).toBe(true)
