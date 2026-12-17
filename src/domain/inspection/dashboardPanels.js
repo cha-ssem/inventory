@@ -1,12 +1,10 @@
-import { addDays, toDateKey } from '../dates.js'
 import { SENSOR_RULES } from '../monitor/rules.js'
 import { isOpenStatus } from './flow.js'
 
-// 현장점검 대시보드 아래 두 칸: 이상 종류별 건수, 최근 7일 점검 요청·완료
+// 현장점검 대시보드 왼쪽 칸: 이상 종류별 건수 (오른쪽 「최근 7일」은 weeklyFlow.js)
 
 const DAY_MS = 86_400_000
 export const FAULT_DAYS = 30
-export const WEEK_DAYS = 7
 
 const inPeriod = (requests, now, days) => {
   const since = Date.parse(now) - days * DAY_MS
@@ -40,16 +38,4 @@ export const faultCounts = ({ requests, now, days = FAULT_DAYS }) => {
     .map(([ruleId, list]) => faultRow(ruleId, list))
     .sort((a, b) => b.count - a.count || a.label.localeCompare(b.label, 'ko'))
   return { rows, manualCount: recent.length - auto.length }
-}
-
-// 오늘을 끝으로 days일, 날마다 들어온 요청(취소 제외)과 완료한 요청 수 (날짜는 기기 시간대 기준)
-export const weeklyRequestCounts = ({ requests, now, days = WEEK_DAYS }) => {
-  const todayKey = toDateKey(now)
-  const dayKeys = Array.from({ length: days }, (_, i) => addDays(todayKey, i - days + 1))
-  const live = requests.filter((r) => r.status !== 'CANCELLED')
-  return dayKeys.map((day) => ({
-    day,
-    requested: live.filter((r) => toDateKey(r.requestedAt) === day).length,
-    completed: live.filter((r) => r.status === 'COMPLETED' && toDateKey(r.completedAt) === day).length,
-  }))
 }

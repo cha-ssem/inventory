@@ -325,10 +325,171 @@ ul.plain {
   font-size: 0.8rem;
   margin: 0.75rem 0 0;
 }
-/* 최근 7일 점검 요청·완료 막대 (모양은 입출고 대시보드의 .bar-chart) */
-.bar.req {
+/* 최근 7일 점검 요청·완료: 요약 숫자 + 막대(요청·완료) + 열린 요청 꺾은선 */
+.weekly-kpis {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 0.5rem;
+  margin-bottom: 0.9rem;
+}
+.kpi {
+  display: flex;
+  flex-direction: column;
+  gap: 0.1rem;
+  padding: 0.5rem 0.6rem;
+  background: var(--surface-2);
+  border-radius: 8px;
+  min-width: 0;
+}
+.kpi-label {
+  font-size: 0.8rem;
+  color: var(--text-muted);
+}
+.kpi-value {
+  font-size: 1.25rem;
+  line-height: 1.2;
+}
+.kpi-delta {
+  font-size: 0.75rem;
+  color: var(--text-muted);
+}
+.kpi-delta.good {
+  color: var(--in);
+  font-weight: 600;
+}
+.kpi-delta.bad {
+  color: var(--danger);
+  font-weight: 600;
+}
+.kpi-delta .muted {
+  font-weight: 400;
+}
+.kpi-prev {
+  font-size: 0.72rem;
+  color: var(--text-muted);
+}
+.flow-strip-label {
+  font-size: 0.72rem;
+  color: var(--out);
+  font-weight: 600;
+}
+.flow-open,
+.flow-plot {
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+}
+.flow-open {
+  height: 64px;
+}
+.flow-plot {
+  height: 130px;
+  border-bottom: 1px solid var(--border);
+}
+.flow-open-col {
+  position: relative;
+}
+.flow-open-col.today {
+  background: var(--surface-2);
+  border-radius: 6px 6px 0 0;
+}
+.flow-line {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  pointer-events: none;
+}
+.flow-line polyline {
+  fill: none;
+  stroke: var(--out);
+  stroke-width: 2;
+  stroke-dasharray: 5 4;
+  vector-effect: non-scaling-stroke;
+}
+.flow-col {
+  position: relative;
+  height: 100%;
+}
+.flow-col.today {
+  background: var(--surface-2);
+}
+.flow-bars {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  justify-content: center;
+  align-items: flex-end;
+  gap: 3px;
+}
+.fbar {
+  position: relative;
+  width: 30%;
+  max-width: 20px;
+  border-radius: 4px 4px 0 0;
+}
+.fbar.req,
+.legend .lg-req {
   background: var(--primary);
 }
-.bar.done {
+.fbar.done,
+.legend .lg-done {
   background: var(--in);
+}
+.fbar-num {
+  position: absolute;
+  bottom: 100%;
+  left: 50%;
+  transform: translateX(-50%);
+  font-size: 0.75rem;
+  font-weight: 600;
+  line-height: 1.4;
+}
+.flow-dot {
+  position: absolute;
+  left: 50%;
+  transform: translate(-50%, 50%);
+  z-index: 1;
+  min-width: 1.3rem;
+  height: 1.3rem;
+  padding: 0 0.25rem;
+  border-radius: 999px;
+  background: var(--surface);
+  border: 2px solid var(--out);
+  color: var(--out);
+  font-size: 0.72rem;
+  font-weight: 700;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.flow-labels {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  text-align: center;
+  font-size: 0.78rem;
+  color: var(--text-muted);
+  margin: 0.3rem 0 0.5rem;
+}
+.flow-labels small {
+  display: block;
+  font-size: 0.72rem;
+}
+.flow-labels .today {
+  color: var(--text);
+  font-weight: 700;
+}
+.flow-labels .weekend small {
+  color: var(--danger);
+}
+.legend .lg-open {
+  background: var(--surface);
+  border: 2px solid var(--out);
+  border-radius: 50%;
+}
+@media (max-width: 480px) {
+  .weekly-kpis {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
 }

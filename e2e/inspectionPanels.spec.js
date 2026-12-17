@@ -20,17 +20,21 @@ test.describe('현장점검 대시보드 아래 두 칸', () => {
     await expect(rows.first()).toContainText('4회')
   })
 
-  test('최근 7일 점검 요청·완료: 날마다 막대 한 쌍, 오늘 요청을 등록하면 오늘 요청 막대와 합계가 는다', async ({ page }) => {
+  test('최근 7일 점검 요청·완료: 요약 4개, 날마다 막대와 열린 요청 점, 요청을 등록하면 오늘 숫자가 는다', async ({ page }) => {
     await loadInspectionSample(page)
     await page.goto('/#/inspections')
     const panel = page.getByTestId('weekly-requests')
-    await expect(panel.locator('.bar-col')).toHaveCount(7)
-    const requested = panel.locator('.weekly-total[data-kind="requested"]')
-    const before = Number(await requested.textContent())
-    // 샘플은 지난 7일 안에 완료가 있다
-    expect(Number(await panel.locator('.weekly-total[data-kind="completed"]').textContent())).toBeGreaterThan(0)
-    const today = panel.locator('.bar-col').last()
-    const todayTitle = await today.getAttribute('title')
+    await expect(panel.locator('.flow-col')).toHaveCount(7)
+    await expect(panel.locator('.flow-dot')).toHaveCount(7)
+    await expect(panel.locator('.flow-labels .today')).toContainText('오늘')
+    const value = async (id) => Number((await panel.getByTestId(id).locator('.kpi-value').textContent()).replace(/[^0-9.]/g, ''))
+    const requested = await value('kpi-requested')
+    const open = await value('kpi-open')
+    // 샘플은 지난 7일 안에 완료가 있어 평균 처리 일수가 나온다
+    expect(await value('kpi-completed')).toBeGreaterThan(0)
+    await expect(panel.getByTestId('kpi-lead').locator('.kpi-value')).toHaveText(/^\d+\.\d일$/)
+    // 오늘 끝 열린 요청 점 = 요약의 열린 요청
+    await expect(panel.locator('.flow-dot').last()).toHaveText(String(open))
 
     await page.getByRole('button', { name: '점검 요청 등록' }).click()
     const dialog = page.getByRole('dialog')
@@ -38,8 +42,9 @@ test.describe('현장점검 대시보드 아래 두 칸', () => {
     await dialog.getByLabel('점검 제목 *').fill('선별기 소음 확인')
     await dialog.getByRole('button', { name: '요청 등록' }).click()
 
-    await expect(requested).toHaveText(String(before + 1))
-    await expect(today).not.toHaveAttribute('title', todayTitle)
+    await expect(panel.getByTestId('kpi-requested').locator('.kpi-value')).toHaveText(`${requested + 1}건`)
+    await expect(panel.getByTestId('kpi-open').locator('.kpi-value')).toHaveText(`${open + 1}건`)
+    await expect(panel.locator('.flow-dot').last()).toHaveText(String(open + 1))
   })
 
   test('현장이 없으면 두 칸을 보이지 않는다', async ({ page }) => {

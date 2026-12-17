@@ -1,4 +1,6 @@
-import { FAULT_DAYS, WEEK_DAYS, faultCounts, weeklyRequestCounts } from '../../domain/inspection/dashboardPanels.js'
+import { FAULT_DAYS, faultCounts } from '../../domain/inspection/dashboardPanels.js'
+import { weeklyFlow } from '../../domain/inspection/weeklyFlow.js'
+import { weeklyPanel } from './inspectionWeeklyPanel.js'
 import { formatNumber, html } from '../dom.js'
 
 // 현장점검 대시보드의 위 카드 아래 두 칸: 이상 종류별 건수 · 최근 7일 점검 요청·완료
@@ -23,36 +25,7 @@ const faultPanel = ({ rows, manualCount }) => html`<section class="panel" data-t
   <p class="muted note">횟수 = 센서·로그 분석이 만든 점검 요청(취소 제외) + 재발생.${manualCount > 0 ? ` 직접 등록한 요청 ${formatNumber(manualCount)}건은 이상 종류가 없어 빼고 셉니다.` : ''}</p>
 </section>`
 
-// 입출고 대시보드의 「최근 7일 입출고」와 같은 막대: 날마다 들어온 요청과 완료한 요청
-const total = (series, key) => series.reduce((sum, d) => sum + d[key], 0)
-
-const weeklyChart = (series) => {
-  const max = Math.max(1, ...series.flatMap((d) => [d.requested, d.completed]))
-  const pct = (n) => `${Math.round((n / max) * 100)}%`
-  return html`<div class="bar-chart" role="img" aria-label="최근 ${WEEK_DAYS}일 점검 요청·완료 건수">
-      ${series.map(
-        (d) => html`<div class="bar-col" data-day="${d.day}" title="${d.day} 요청 ${d.requested}건 · 완료 ${d.completed}건">
-          <div class="bar-pair">
-            <div class="bar req" style="height:${pct(d.requested)}"></div>
-            <div class="bar done" style="height:${pct(d.completed)}"></div>
-          </div>
-          <span class="bar-label">${d.day.slice(5)}</span>
-        </div>`,
-      )}
-    </div>
-    <div class="legend">
-      <span><i style="background:var(--primary)"></i>요청 <b class="weekly-total" data-kind="requested">${formatNumber(total(series, 'requested'))}</b>건</span>
-      <span><i style="background:var(--in)"></i>완료 <b class="weekly-total" data-kind="completed">${formatNumber(total(series, 'completed'))}</b>건</span>
-    </div>`
-}
-
-const weeklyPanel = (series) => html`<section class="panel" data-testid="weekly-requests">
-  <div class="panel-head"><h2>최근 ${WEEK_DAYS}일 점검 요청·완료</h2></div>
-  ${weeklyChart(series)}
-  <p class="muted note">요청은 들어온 날(취소 제외), 완료는 완료한 날 기준입니다.</p>
-</section>`
-
 export const inspectionDashboardPanels = ({ requests, now }) => html`<div class="grid-2 insp-panels">
   ${faultPanel(faultCounts({ requests, now }))}
-  ${weeklyPanel(weeklyRequestCounts({ requests, now }))}
+  ${weeklyPanel(weeklyFlow({ requests, now }))}
 </div>`

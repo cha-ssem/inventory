@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { faultCounts, weeklyRequestCounts } from '../../src/domain/inspection/dashboardPanels.js'
+import { faultCounts } from '../../src/domain/inspection/dashboardPanels.js'
 
 const req = (id, over) => ({
   requestId: id, siteId: 'ST-01', machineId: 'EQ-01', title: '모터 과전류', priority: 'MID', status: 'REQUESTED',
@@ -43,36 +43,5 @@ describe('faultCounts (이상 종류별 건수)', () => {
 
   it('기간 안 요청이 없으면 빈 목록', () => {
     expect(faultCounts({ requests: [], now: NOW })).toEqual({ rows: [], manualCount: 0 })
-  })
-})
-
-describe('weeklyRequestCounts (최근 7일 점검 요청·완료)', () => {
-  // 시간대 영향을 피하려고 하루 한가운데(로컬 정오 근처) 시각을 쓴다
-  const at = (day) => new Date(`${day}T12:00:00`).toISOString()
-  const NOW = at('2026-12-17')
-
-  it('오늘을 끝으로 7일, 날마다 들어온 요청(취소 제외)과 완료한 요청 수', () => {
-    const requests = [
-      req('A', { requestedAt: at('2026-12-17') }),
-      req('B', { requestedAt: at('2026-12-15'), status: 'COMPLETED', completedAt: at('2026-12-17') }),
-      req('C', { requestedAt: at('2026-12-11'), status: 'COMPLETED', completedAt: at('2026-12-11') }),
-      req('D', { requestedAt: at('2026-12-16'), status: 'CANCELLED' }),
-      req('E', { requestedAt: at('2026-12-10'), status: 'COMPLETED', completedAt: at('2026-12-10') }), // 7일 밖
-    ]
-    expect(weeklyRequestCounts({ requests, now: NOW })).toEqual([
-      { day: '2026-12-11', requested: 1, completed: 1 },
-      { day: '2026-12-12', requested: 0, completed: 0 },
-      { day: '2026-12-13', requested: 0, completed: 0 },
-      { day: '2026-12-14', requested: 0, completed: 0 },
-      { day: '2026-12-15', requested: 1, completed: 0 },
-      { day: '2026-12-16', requested: 0, completed: 0 },
-      { day: '2026-12-17', requested: 1, completed: 1 },
-    ])
-  })
-
-  it('요청이 없으면 7일 모두 0', () => {
-    const series = weeklyRequestCounts({ requests: [], now: NOW })
-    expect(series).toHaveLength(7)
-    expect(series.every((d) => d.requested === 0 && d.completed === 0)).toBe(true)
   })
 })
