@@ -9,7 +9,7 @@ export const SECTORS = Object.freeze({
   RIVER: '하천',
 })
 
-export const ROBOT_MODELS = Object.freeze({
+export const MACHINE_MODELS = Object.freeze({
   V1: 'ROVINS-V1 영상 점검',
   V2: 'ROVINS-V2 소나 3D 스캔',
   V3: 'ROVINS-V3 청소',
@@ -81,4 +81,4 @@ export const INSPECTION_LIMITS = Object.freeze({
 })
 
 export const SITE_ID_PATTERN = /^ST-\d{2,4}$/
-export const ROBOT_ID_PATTERN = /^RV-\d{2,4}$/
+export const MACHINE_ID_PATTERN = /^RV-\d{2,4}$/

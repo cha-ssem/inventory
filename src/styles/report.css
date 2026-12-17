@@ -5,8 +5,8 @@
 }
 
 .badge-rp-FINALIZED {
-  background: var(--yp-soft);
-  color: var(--yp-strong);
+  background: var(--fac-soft);
+  color: var(--fac-strong);
 }
 
 .badge-rp-SUBMITTED {
@@ -68,7 +68,7 @@
 }
 
 .rs-head {
-  border-bottom: 2px solid var(--yp);
+  border-bottom: 2px solid var(--fac);
   padding-bottom: 0.6rem;
   margin-bottom: 0.9rem;
 }
@@ -137,7 +137,7 @@
   font-size: 0.98rem;
   margin: 0 0 0.35rem;
   padding-left: 0.5rem;
-  border-left: 3px solid var(--yp);
+  border-left: 3px solid var(--fac);
 }
 
 .rs-text {

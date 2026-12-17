@@ -7,7 +7,7 @@ import { foldRequests } from '../../src/domain/inspection/flow.js'
 const NOW = '2026-10-19T09:00:00.000Z'
 const sample = generateInspectionSample({ now: NOW })
 const requests = [...foldRequests(sample.events).values()]
-const masters = { sites: sample.sites, robots: sample.robots }
+const masters = { sites: sample.sites, machines: sample.machines }
 const allSites = sample.sites.map((s) => s.siteId)
 
 describe('periodRange', () => {
@@ -33,7 +33,7 @@ describe('collectReport', () => {
     const titles = report.completed.map((c) => c.title)
     expect(titles).toEqual(['선체 하부 이물질 제거', '교각 P7 균열 영상 기록', '로그 분석: 배터리 소모가 빠름'])
     const battery = report.completed.find((c) => c.requestId === 'YP-R-006')
-    expect(battery).toMatchObject({ siteName: '청솔댐 취수탑', robotName: 'V1 영상 1호기', result: 'ISSUE', usedParts: [{ partNo: 'YP-RV-009', qty: 1 }] })
+    expect(battery).toMatchObject({ siteName: '청솔댐 취수탑', machineName: 'V1 영상 1호기', result: 'ISSUE', usedParts: [{ partNo: 'YP-RV-009', qty: 1 }] })
   })
 
   it('완료 순서는 완료 시각 순서다', () => {
@@ -78,9 +78,9 @@ describe('collectReport', () => {
 })
 
 describe('날짜 경계 (한국 시간 기준)', () => {
-  const masters2 = { sites: [{ siteId: 'ST-01', name: 'A' }], robots: [{ robotId: 'RV-01', name: 'R' }] }
+  const masters2 = { sites: [{ siteId: 'ST-01', name: 'A' }], machines: [{ machineId: 'RV-01', name: 'R' }] }
   const done = (id, completedAt) => ({
-    requestId: id, siteId: 'ST-01', robotId: 'RV-01', title: id, priority: 'MID', source: 'MANUAL', status: 'COMPLETED',
+    requestId: id, siteId: 'ST-01', machineId: 'RV-01', title: id, priority: 'MID', source: 'MANUAL', status: 'COMPLETED',
     requestedAt: '2026-10-12T00:00:00.000Z', completedAt, completion: { result: 'OK', findings: '', actions: '', usedParts: [] },
     history: [{ type: 'REQUEST', at: '2026-10-12T00:00:00.000Z', payload: {} }, { type: 'COMPLETE', at: completedAt, actor: '', payload: {} }],
   })

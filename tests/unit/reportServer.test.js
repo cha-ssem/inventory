@@ -20,7 +20,7 @@ const input = {
   to: '2026-10-18',
   siteNames: ['청솔댐 취수탑'],
   stats: { completed: 1, ok: 0, issue: 1, fail: 0, newRequests: 2, open: 1, urgentOpen: 1, partsUsed: 1 },
-  completed: [{ siteName: '청솔댐 취수탑', robotName: 'V1', title: '배터리 점검', result: 'ISSUE', findings: '셀 편차', actions: '배터리 교체', usedParts: [{ partNo: 'YP-RV-009', qty: 1 }], completedAt: '2026-10-18T01:00:00.000Z' }],
+  completed: [{ siteName: '청솔댐 취수탑', machineName: 'V1', title: '배터리 점검', result: 'ISSUE', findings: '셀 편차', actions: '배터리 교체', usedParts: [{ partNo: 'YP-RV-009', qty: 1 }], completedAt: '2026-10-18T01:00:00.000Z' }],
   open: [{ siteName: '해오름 원전', title: '누수 감지', priority: 'HIGH', status: 'ASSIGNED', assignee: '박점검', dueDate: '2026-10-20' }],
 }
 const body = { summary: '요약', findings: '- 발견', actions: '- 조치', nextPlan: '- 계획' }

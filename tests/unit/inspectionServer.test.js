@@ -15,17 +15,17 @@ beforeAll(() => {
 const AT = '2026-10-19T01:00:00.000Z'
 const LATER = '2026-10-19T02:00:00.000Z'
 const site = { siteId: 'ST-01', name: '청솔댐 취수탑', sector: 'DAM', region: '경남', contact: '정댐관', active: true, createdAt: AT, updatedAt: AT }
-const robot = { robotId: 'RV-01', model: 'V1', name: 'V1 1호기', serial: 'V1-2501', siteId: 'ST-01', active: true, createdAt: AT, updatedAt: AT }
+const machine = { machineId: 'RV-01', model: 'V1', name: 'V1 1호기', serial: 'V1-2501', siteId: 'ST-01', active: true, createdAt: AT, updatedAt: AT }
 const event = {
   id: 'E-1', requestId: 'R-1', type: 'REQUEST', at: AT, actor: '김수중',
-  payload: { siteId: 'ST-01', robotId: 'RV-01', source: 'MANUAL', priority: 'MID', title: '정기 점검', detail: '' },
+  payload: { siteId: 'ST-01', machineId: 'RV-01', source: 'MANUAL', priority: 'MID', title: '정기 점검', detail: '' },
 }
 const plain = (v) => JSON.parse(JSON.stringify(v))
 
-describe('validateIncomingSite / Robot / Event', () => {
+describe('validateIncomingSite / Machine / Event', () => {
   it('올바른 값을 받고 글자 앞뒤 공백을 지운다', () => {
     expect(plain(gs.validateIncomingSite({ ...site, name: ' 청솔댐 취수탑 ' }))).toEqual({ ok: true, value: site })
-    expect(plain(gs.validateIncomingRobot(robot))).toEqual({ ok: true, value: robot })
+    expect(plain(gs.validateIncomingMachine(machine))).toEqual({ ok: true, value: machine })
     expect(gs.validateIncomingEvent(event).ok).toBe(true)
   })
 
@@ -34,8 +34,8 @@ describe('validateIncomingSite / Robot / Event', () => {
     ['현장 분야', () => gs.validateIncomingSite({ ...site, sector: 'MOON' })],
     ['현장 이름 길이', () => gs.validateIncomingSite({ ...site, name: '가'.repeat(51) })],
     ['현장 수정일시', () => gs.validateIncomingSite({ ...site, updatedAt: 'x' })],
-    ['로봇 모델', () => gs.validateIncomingRobot({ ...robot, model: 'V9' })],
-    ['로봇 현장 ID', () => gs.validateIncomingRobot({ ...robot, siteId: 'nowhere' })],
+    ['로봇 모델', () => gs.validateIncomingMachine({ ...machine, model: 'V9' })],
+    ['로봇 현장 ID', () => gs.validateIncomingMachine({ ...machine, siteId: 'nowhere' })],
     ['이벤트 구분', () => gs.validateIncomingEvent({ ...event, type: 'DROP' })],
     ['이벤트 일시', () => gs.validateIncomingEvent({ ...event, at: '어제' })],
     ['이벤트 ID 길이', () => gs.validateIncomingEvent({ ...event, id: 'x'.repeat(65) })],
@@ -52,18 +52,18 @@ describe('validateIncomingSite / Robot / Event', () => {
   })
 
   it('로봇이 본사에 있으면(현장 없음) 받는다', () => {
-    expect(gs.validateIncomingRobot({ ...robot, siteId: '' }).value.siteId).toBe(null)
+    expect(gs.validateIncomingMachine({ ...machine, siteId: '' }).value.siteId).toBe(null)
   })
 })
 
 describe('planInspectionPush', () => {
-  const empty = { sites: [], robots: [], eventIds: [] }
+  const empty = { sites: [], machines: [], eventIds: [] }
 
   it('새 현장·로봇은 추가하고, 이벤트는 처음 보는 ID만 추가한다', () => {
-    const plan = gs.planInspectionPush({ ...empty, eventIds: ['E-0'] }, { sites: [site], robots: [robot], events: [event, { ...event, id: 'E-0' }] })
+    const plan = gs.planInspectionPush({ ...empty, eventIds: ['E-0'] }, { sites: [site], machines: [machine], events: [event, { ...event, id: 'E-0' }] })
     expect(plan.siteUpserts).toHaveLength(1)
     expect(plan.siteUpserts[0].rowIndex).toBe(null)
-    expect(plan.robotUpserts).toHaveLength(1)
+    expect(plan.machineUpserts).toHaveLength(1)
     expect(plain(plan.acceptedIds)).toEqual(['E-1'])
     expect(plain(plan.duplicateIds)).toEqual(['E-0'])
   })
@@ -114,9 +114,9 @@ describe('행 변환', () => {
 
   it('현장·로봇 행을 되돌린다 (시트의 FALSE 글자도 사용 중지로 읽음)', () => {
     expect(plain(gs.rowToSite(gs.siteToRow(site)))).toEqual(site)
-    const row = gs.robotToRow({ ...robot, siteId: null })
-    row[gs.ROBOT_COLUMNS.indexOf('active')] = 'FALSE'
-    expect(plain(gs.rowToRobot(row))).toEqual({ ...robot, siteId: null, active: false })
+    const row = gs.machineToRow({ ...machine, siteId: null })
+    row[gs.MACHINE_COLUMNS.indexOf('active')] = 'FALSE'
+    expect(plain(gs.rowToMachine(row))).toEqual({ ...machine, siteId: null, active: false })
   })
 
   it('JSON이 깨진 행은 걸러서 개수만 알린다', () => {

@@ -1,12 +1,12 @@
 import { describe, it, expect } from 'vitest'
-import { isValidEvent, isValidInspectionState, isValidRobot, isValidSite, normalizeInspectionState } from '../../src/domain/inspection/validation.js'
+import { isValidEvent, isValidInspectionState, isValidMachine, isValidSite, normalizeInspectionState } from '../../src/domain/inspection/validation.js'
 
 const AT = '2026-10-19T01:00:00.000Z'
 const site = { siteId: 'ST-01', name: '청솔댐 취수탑', sector: 'DAM', region: '경남', contact: '김현장', active: true, createdAt: AT, updatedAt: AT }
-const robot = { robotId: 'RV-01', model: 'V1', name: 'V1 1호기', serial: 'V1-2501', siteId: 'ST-01', active: true, createdAt: AT, updatedAt: AT }
+const machine = { machineId: 'RV-01', model: 'V1', name: 'V1 1호기', serial: 'V1-2501', siteId: 'ST-01', active: true, createdAt: AT, updatedAt: AT }
 const request = {
   id: 'E-1', requestId: 'R-1', type: 'REQUEST', at: AT, actor: '김현장',
-  payload: { siteId: 'ST-01', robotId: 'RV-01', source: 'MANUAL', priority: 'MID', title: '정기 점검' },
+  payload: { siteId: 'ST-01', machineId: 'RV-01', source: 'MANUAL', priority: 'MID', title: '정기 점검' },
 }
 
 describe('isValidSite', () => {
@@ -21,15 +21,15 @@ describe('isValidSite', () => {
   it('null을 거부한다', () => expect(isValidSite(null)).toBe(false))
 })
 
-describe('isValidRobot', () => {
-  it('올바른 로봇을 받는다', () => expect(isValidRobot(robot)).toBe(true))
+describe('isValidMachine', () => {
+  it('올바른 로봇을 받는다', () => expect(isValidMachine(machine)).toBe(true))
   it.each([
-    ['ID 형식', { robotId: 'R1' }],
+    ['ID 형식', { machineId: 'R1' }],
     ['모델', { model: 'V9' }],
     ['현장 ID', { siteId: 'nowhere' }],
     ['이름', { name: 3 }],
-  ])('%s가 틀리면 거부한다', (_, change) => expect(isValidRobot({ ...robot, ...change })).toBe(false))
-  it('배치 현장이 없어도(null) 받는다', () => expect(isValidRobot({ ...robot, siteId: null })).toBe(true))
+  ])('%s가 틀리면 거부한다', (_, change) => expect(isValidMachine({ ...machine, ...change })).toBe(false))
+  it('배치 현장이 없어도(null) 받는다', () => expect(isValidMachine({ ...machine, siteId: null })).toBe(true))
 })
 
 describe('isValidEvent', () => {
@@ -43,7 +43,7 @@ describe('isValidEvent', () => {
     ['내용', { payload: null }],
   ])('%s가 틀리면 거부한다', (_, change) => expect(isValidEvent({ ...request, ...change })).toBe(false))
   it('요청 이벤트는 현장·로봇이 있어야 한다', () => {
-    expect(isValidEvent({ ...request, payload: { ...request.payload, robotId: '' } })).toBe(false)
+    expect(isValidEvent({ ...request, payload: { ...request.payload, machineId: '' } })).toBe(false)
   })
   it.each([
     ['완료: 사용 부품 목록 없음', { type: 'COMPLETE', payload: { result: 'OK' } }],
@@ -62,16 +62,16 @@ describe('isValidEvent', () => {
 
 describe('isValidInspectionState', () => {
   it('올바른 상태를 받는다', () => {
-    expect(isValidInspectionState({ sites: [site], robots: [robot], events: [request] })).toBe(true)
+    expect(isValidInspectionState({ sites: [site], machines: [machine], events: [request] })).toBe(true)
   })
-  it('빈 상태를 받는다', () => expect(isValidInspectionState({ sites: [], robots: [], events: [] })).toBe(true))
-  it('배열이 아니면 거부한다', () => expect(isValidInspectionState({ sites: [], robots: [] })).toBe(false))
+  it('빈 상태를 받는다', () => expect(isValidInspectionState({ sites: [], machines: [], events: [] })).toBe(true))
+  it('배열이 아니면 거부한다', () => expect(isValidInspectionState({ sites: [], machines: [] })).toBe(false))
   it('ID가 겹치면 거부한다', () => {
-    expect(isValidInspectionState({ sites: [site, site], robots: [], events: [] })).toBe(false)
-    expect(isValidInspectionState({ sites: [], robots: [], events: [request, request] })).toBe(false)
+    expect(isValidInspectionState({ sites: [site, site], machines: [], events: [] })).toBe(false)
+    expect(isValidInspectionState({ sites: [], machines: [], events: [request, request] })).toBe(false)
   })
   it('잘못된 항목이 있으면 거부한다', () => {
-    expect(isValidInspectionState({ sites: [], robots: [{ ...robot, model: '?' }], events: [] })).toBe(false)
+    expect(isValidInspectionState({ sites: [], machines: [{ ...machine, model: '?' }], events: [] })).toBe(false)
   })
   it('null을 거부한다', () => expect(isValidInspectionState(null)).toBe(false))
 })
@@ -79,7 +79,7 @@ describe('isValidInspectionState', () => {
 describe('normalizeInspectionState (불러올 때 살리기)', () => {
   it('중복 ID와 형식이 틀린 항목만 빼고 나머지는 살린다', () => {
     const later = { ...site, name: '새 이름', updatedAt: '2026-10-19T02:00:00.000Z' }
-    const data = { sites: [site, later, { ...site, siteId: 'bad' }], robots: [robot], events: [request, request, { ...request, id: 'E-2', type: '?' }] }
+    const data = { sites: [site, later, { ...site, siteId: 'bad' }], machines: [machine], events: [request, request, { ...request, id: 'E-2', type: '?' }] }
     const result = normalizeInspectionState(data)
     expect(result.sites).toEqual([later])
     expect(result.events).toEqual([request])

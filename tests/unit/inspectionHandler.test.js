@@ -5,10 +5,10 @@ import { loadAppsScript } from '../support/fakeGoogle.js'
 const TOKEN = 'servertoken01234567'
 const AT = '2026-10-19T01:00:00.000Z'
 const site = { siteId: 'ST-01', name: '청솔댐 취수탑', sector: 'DAM', region: '경남', contact: '정댐관', active: true, createdAt: AT, updatedAt: AT }
-const robot = { robotId: 'RV-01', model: 'V1', name: 'V1 1호기', serial: 'V1-2501', siteId: null, active: true, createdAt: AT, updatedAt: AT }
+const machine = { machineId: 'RV-01', model: 'V1', name: 'V1 1호기', serial: 'V1-2501', siteId: null, active: true, createdAt: AT, updatedAt: AT }
 const event = (id, type = 'REQUEST') => ({
   id, requestId: 'R-1', type, at: AT, actor: '김수중',
-  payload: type === 'REQUEST' ? { siteId: 'ST-01', robotId: 'RV-01', source: 'MANUAL', priority: 'MID', title: '정기 점검' } : {},
+  payload: type === 'REQUEST' ? { siteId: 'ST-01', machineId: 'RV-01', source: 'MANUAL', priority: 'MID', title: '정기 점검' } : {},
 })
 
 const setup = () => {
@@ -20,13 +20,13 @@ const setup = () => {
 describe('inspPush / inspPull', () => {
   it('올린 현장·로봇·이벤트를 그대로 다시 받는다', () => {
     const { post } = setup()
-    const pushed = post('inspPush', { sites: [site], robots: [robot], events: [event('E-1'), event('E-2', 'START')] })
+    const pushed = post('inspPush', { sites: [site], machines: [machine], events: [event('E-1'), event('E-2', 'START')] })
     expect(pushed).toMatchObject({ ok: true, acceptedIds: ['E-1', 'E-2'], duplicateIds: [], rejected: [], total: 2 })
 
     const pulled = post('inspPull', { offset: 0 })
     expect(pulled).toMatchObject({ ok: true, full: true, total: 2, lastRowId: 'E-2', invalidCount: 0 })
     expect(pulled.sites).toEqual([site])
-    expect(pulled.robots).toEqual([robot])
+    expect(pulled.machines).toEqual([machine])
     expect(pulled.events).toEqual([event('E-1'), event('E-2', 'START')])
   })
 
@@ -75,7 +75,7 @@ describe('inspPush / inspPull', () => {
   it('setup()은 점검 시트도 만든다', () => {
     const { gas } = setup()
     gas.context.setup()
-    expect(Object.keys(gas.sheets)).toEqual(expect.arrayContaining(['sites', 'robots', 'insp_events']))
+    expect(Object.keys(gas.sheets)).toEqual(expect.arrayContaining(['sites', 'machines', 'insp_events']))
   })
 
   it('모르는 요청은 UNKNOWN_ACTION으로 알린다 (예전 앱·배포 구분용)', () => {

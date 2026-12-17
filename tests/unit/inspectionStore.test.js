@@ -53,7 +53,7 @@ describe('createInspectionStore', () => {
     const store = createInspectionStore({ storage, now: () => NOW })
     const listener = vi.fn()
     store.subscribe(listener)
-    const other = { sites: [], robots: [], events: [] }
+    const other = { sites: [], machines: [], events: [] }
     storage.save(other)
     store.reload()
     expect(store.getState()).toBe(other)
@@ -63,7 +63,7 @@ describe('createInspectionStore', () => {
   it('applyRemote: 받은 데이터를 합치되 동기화 보낼 목록에는 넣지 않는다', () => {
     const onLocalChange = vi.fn()
     const store = createInspectionStore({ storage: memoryStorage(), now: () => NOW, onLocalChange })
-    const next = { sites: [], robots: [], events: [] }
+    const next = { sites: [], machines: [], events: [] }
     expect(store.applyRemote(() => next)).toEqual({ ok: true, changed: true })
     expect(store.getState()).toBe(next)
     expect(onLocalChange).not.toHaveBeenCalled()
@@ -77,7 +77,7 @@ describe('createInspectionStore', () => {
   it('applyRemote: 다른 탭의 최신 저장분을 기준으로 합친다', () => {
     const storage = memoryStorage()
     const store = createInspectionStore({ storage, now: () => NOW })
-    const latest = { sites: [], robots: [], events: [] }
+    const latest = { sites: [], machines: [], events: [] }
     storage.save(latest)
     const mergeFn = vi.fn((s) => s)
     store.applyRemote(mergeFn)
@@ -94,7 +94,7 @@ describe('점검 흐름 (createInspectionStore)', () => {
     onLocalChange.mockClear()
     return { store, storage, onLocalChange }
   }
-  const input = { siteId: 'ST-01', robotId: 'RV-01', priority: 'MID', title: '수문 점검' }
+  const input = { siteId: 'ST-01', machineId: 'RV-01', priority: 'MID', title: '수문 점검' }
 
   it('점검 요청을 등록하면 이벤트를 저장하고 동기화에 그 이벤트만 알린다', () => {
     const { store, onLocalChange } = makeStore()

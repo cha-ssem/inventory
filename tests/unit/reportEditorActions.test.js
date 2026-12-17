@@ -47,7 +47,7 @@ const setup = ({ server = async () => ({ ok: true, body: AI_BODY }) } = {}) => {
   reports.create(input, snapshot, '김수중')
   const { state, view } = fakeView(reports.get('rp-1').body)
   const sync = { getStatus: () => ({ connected: true }), callServer: vi.fn(server) }
-  const inspection = { listRequests: () => [], getState: () => ({ requests: [], events: [], robots: [], sites: [] }) }
+  const inspection = { listRequests: () => [], getState: () => ({ requests: [], events: [], machines: [], sites: [] }) }
   const actions = createReportActions({ reports, inspection, sync, reportId: 'rp-1', navigate: vi.fn(), view })
   return { reports, control, state, sync, actions }
 }

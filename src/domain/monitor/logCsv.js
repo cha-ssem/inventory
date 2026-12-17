@@ -9,7 +9,7 @@ export const LOG_LIMITS = Object.freeze({ maxBytes: 2 * 1024 * 1024, maxRows: 20
 
 const HEADERS = {
   at: ['timestamp', 'time', '시각', '일시'],
-  robotId: ['robotid', 'robot', '로봇'],
+  machineId: ['machineid', 'machine', '로봇'],
   metric: ['metric', '지표'],
   value: ['value', '값'],
 }
@@ -54,24 +54,24 @@ const clipRaw = (raw) => (raw.length > MAX_RAW_IN_MESSAGE ? `${raw.slice(0, MAX_
 const readRow = (cells, columns, models) => {
   const cell = (key) => unescapeCell((cells[columns[key]] ?? '').trim())
   const time = parseTime(cell('at'))
-  const robotId = cell('robotId').toUpperCase()
+  const machineId = cell('machineId').toUpperCase()
   const metric = cell('metric')
   const raw = cell('value')
   if (Number.isNaN(time)) return { error: '시각을 읽을 수 없습니다 (예: 2026-10-19 10:00 또는 2026-10-19T01:00:00Z)' }
-  if (!models.has(robotId)) return { error: `등록되지 않은 로봇 ${clipRaw(robotId) || '(빈 값)'}` }
-  if (!MODEL_METRICS[models.get(robotId)].includes(metric)) return { error: `이 로봇에 없는 지표 ${clipRaw(metric) || '(빈 값)'}` }
+  if (!models.has(machineId)) return { error: `등록되지 않은 로봇 ${clipRaw(machineId) || '(빈 값)'}` }
+  if (!MODEL_METRICS[models.get(machineId)].includes(metric)) return { error: `이 로봇에 없는 지표 ${clipRaw(metric) || '(빈 값)'}` }
   if (!NUMBER.test(raw)) return { error: `숫자가 아닌 값 ${clipRaw(raw)}` }
-  return { row: { time, at: new Date(time).toISOString(), robotId, metric, value: Number(raw) } }
+  return { row: { time, at: new Date(time).toISOString(), machineId, metric, value: Number(raw) } }
 }
 
 // 같은 로봇·지표·시각의 행은 마지막 값 하나만 남긴다 (로그를 두 번 붙여 넣어 거짓 위반이 생기지 않도록)
 const dedupe = (rows) => {
   const byKey = new Map()
-  rows.forEach((row) => byKey.set(`${row.robotId}|${row.metric}|${row.time}`, row))
+  rows.forEach((row) => byKey.set(`${row.machineId}|${row.metric}|${row.time}`, row))
   return [...byKey.values()]
 }
 
-export const parseSensorLog = (text, robots) => {
+export const parseSensorLog = (text, machines) => {
   if (text.length > LOG_LIMITS.maxBytes) return { ok: false, error: '로그 파일은 2MB 이하만 올릴 수 있습니다.' }
   let table
   try {
@@ -81,9 +81,9 @@ export const parseSensorLog = (text, robots) => {
   }
   const [header = [], ...body] = table
   const columns = findColumns(header)
-  if (!columns) return { ok: false, error: '머리글이 맞지 않습니다. 첫 줄은 timestamp,robotId,metric,value (또는 시각,로봇,지표,값)이어야 합니다.' }
+  if (!columns) return { ok: false, error: '머리글이 맞지 않습니다. 첫 줄은 timestamp,machineId,metric,value (또는 시각,로봇,지표,값)이어야 합니다.' }
   if (body.length > LOG_LIMITS.maxRows) return { ok: false, error: `로그는 한 번에 ${LOG_LIMITS.maxRows.toLocaleString()}행까지 올릴 수 있습니다.` }
-  const models = new Map(robots.map((r) => [r.robotId, r.model]))
+  const models = new Map(machines.map((r) => [r.machineId, r.model]))
   const parsed = body.map((cells, i) => ({ line: i + 2, ...readRow(cells, columns, models) }))
   const valid = parsed.filter((p) => p.row).map((p) => p.row)
   const failed = parsed.filter((p) => p.error)
@@ -118,18 +118,18 @@ const segmentsOf = (rule, points) => {
   return segments.map((s) => ({ from: s.from, to: s.points.at(-1).at, count: s.points.length, worst: worstOf(rule, s.points.map((p) => p.value)) }))
 }
 
-// 위반 구간: [{ robotId, rule, from, to, count, worst, deployed, blocked }].
+// 위반 구간: [{ machineId, rule, from, to, count, worst, deployed, blocked }].
 // deployed=false면 점검 요청을 만들 수 없고, blocked에 그 이유(본사 정비 중·사용 중지)가 있다.
-export const analyzeLog = (rows, robots, sites) => {
+export const analyzeLog = (rows, machines, sites) => {
   const byKey = new Map()
   rows.forEach((r) => {
-    const key = `${r.robotId}|${r.metric}`
+    const key = `${r.machineId}|${r.metric}`
     byKey.set(key, [...(byKey.get(key) ?? []), r])
   })
-  return robots.flatMap((robot) =>
-    rulesFor(robot.model).flatMap((rule) =>
-      segmentsOf(rule, byKey.get(`${robot.robotId}|${rule.metric}`) ?? []).map((segment) => ({
-        robotId: robot.robotId, rule, ...segment, deployed: !blockedReason(robot, sites), blocked: blockedReason(robot, sites),
+  return machines.flatMap((machine) =>
+    rulesFor(machine.model).flatMap((rule) =>
+      segmentsOf(rule, byKey.get(`${machine.machineId}|${rule.metric}`) ?? []).map((segment) => ({
+        machineId: machine.machineId, rule, ...segment, deployed: !blockedReason(machine, sites), blocked: blockedReason(machine, sites),
       })),
     ),
   )
@@ -140,24 +140,24 @@ const MINUTE_MS = 60_000
 const SAMPLE_SEED = 20261019
 
 // 시연용 로그: 현장 로봇들의 최근 2시간(1분 간격). 소나 로봇은 중간에 신호가 끊기고, 첫 로봇은 끝 무렵 배터리가 급감한다.
-export const buildSampleLog = (robots, now) => {
-  let sim = createSimulation(robots, SAMPLE_SEED)
+export const buildSampleLog = (machines, now) => {
+  let sim = createSimulation(machines, SAMPLE_SEED)
   // 로봇이 많아도 올릴 수 있는 행 수(maxRows)를 넘지 않게 기간을 줄인다
-  const rowsPerMinute = sim.robots.reduce((sum, r) => sum + MODEL_METRICS[r.model].length, 0) || 1
+  const rowsPerMinute = sim.machines.reduce((sum, r) => sum + MODEL_METRICS[r.model].length, 0) || 1
   const minutes = Math.min(SAMPLE_MINUTES, Math.floor(LOG_LIMITS.maxRows / rowsPerMinute))
-  const sonar = sim.robots.find((r) => r.model === 'V2')
-  const first = sim.robots.find((r) => r.model !== 'V2')
+  const sonar = sim.machines.find((r) => r.model === 'V2')
+  const first = sim.machines.find((r) => r.model !== 'V2')
   const endMs = Date.parse(now)
   const rows = []
   for (let minute = 0; minute < minutes; minute += 1) {
-    if (sonar && minute === Math.floor(minutes / 2)) sim = injectAnomaly(sim, sonar.robotId, 'sonarLoss')
-    if (sonar && minute === Math.floor(minutes * 0.625)) sim = clearAnomaly(sim, sonar.robotId)
-    if (first && minute === Math.floor(minutes * 0.83)) sim = injectAnomaly(sim, first.robotId, 'batteryDrain')
+    if (sonar && minute === Math.floor(minutes / 2)) sim = injectAnomaly(sim, sonar.machineId, 'sonarLoss')
+    if (sonar && minute === Math.floor(minutes * 0.625)) sim = clearAnomaly(sim, sonar.machineId)
+    if (first && minute === Math.floor(minutes * 0.83)) sim = injectAnomaly(sim, first.machineId, 'batteryDrain')
     sim = advance(sim)
     const at = new Date(endMs - (minutes - 1 - minute) * MINUTE_MS).toISOString()
-    sim.robots.forEach(({ robotId }) => {
-      Object.entries(latest(sim, robotId)).forEach(([metric, value]) => rows.push([at, robotId, metric, value]))
+    sim.machines.forEach(({ machineId }) => {
+      Object.entries(latest(sim, machineId)).forEach(([metric, value]) => rows.push([at, machineId, metric, value]))
     })
   }
-  return toCsv([['timestamp', 'robotId', 'metric', 'value'], ...rows])
+  return toCsv([['timestamp', 'machineId', 'metric', 'value'], ...rows])
 }

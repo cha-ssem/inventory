@@ -4,15 +4,15 @@
  */
 
 var SHEET_SITES = 'sites'
-var SHEET_ROBOTS = 'robots'
+var SHEET_MACHINES = 'machines'
 var SHEET_INSP_EVENTS = 'insp_events'
 
 function readSites() {
   return readRows(getSheet(SHEET_SITES, SITE_COLUMNS), SITE_COLUMNS, 0).rows.map(rowToSite)
 }
 
-function readRobots() {
-  return readRows(getSheet(SHEET_ROBOTS, ROBOT_COLUMNS), ROBOT_COLUMNS, 0).rows.map(rowToRobot)
+function readMachines() {
+  return readRows(getSheet(SHEET_MACHINES, MACHINE_COLUMNS), MACHINE_COLUMNS, 0).rows.map(rowToMachine)
 }
 
 // 중복 확인에는 ID 열만 필요하다
@@ -40,14 +40,14 @@ function upsertRows(sheet, columns, upserts, toRowFn) {
 
 function handleInspPush(req) {
   var siteSheet = getSheet(SHEET_SITES, SITE_COLUMNS)
-  var robotSheet = getSheet(SHEET_ROBOTS, ROBOT_COLUMNS)
+  var machineSheet = getSheet(SHEET_MACHINES, MACHINE_COLUMNS)
   var eventSheet = getSheet(SHEET_INSP_EVENTS, EVENT_COLUMNS)
-  var existing = { sites: readSites(), robots: readRobots(), eventIds: readEventIds(eventSheet) }
-  var plan = planInspectionPush(existing, { sites: req.sites, robots: req.robots, events: req.events })
+  var existing = { sites: readSites(), machines: readMachines(), eventIds: readEventIds(eventSheet) }
+  var plan = planInspectionPush(existing, { sites: req.sites, machines: req.machines, events: req.events })
   var receivedAt = new Date().toISOString()
 
   upsertRows(siteSheet, SITE_COLUMNS, plan.siteUpserts, siteToRow)
-  upsertRows(robotSheet, ROBOT_COLUMNS, plan.robotUpserts, robotToRow)
+  upsertRows(machineSheet, MACHINE_COLUMNS, plan.machineUpserts, machineToRow)
   writeRows(eventSheet, EVENT_COLUMNS, eventSheet.getLastRow() + 1, plan.appendEvents.map(function (e) {
     return eventToRow(e, receivedAt)
   }))
@@ -68,13 +68,13 @@ function handleInspPull(req) {
   return {
     ok: true, full: full,
     sites: filterValidMasters(readSites(), validateIncomingSite),
-    robots: filterValidMasters(readRobots(), validateIncomingRobot),
+    machines: filterValidMasters(readMachines(), validateIncomingMachine),
     events: valid.events, invalidCount: valid.invalidCount, total: rows.total, lastRowId: lastRowId,
   }
 }
 
 function setupInspectionSheets() {
   getSheet(SHEET_SITES, SITE_COLUMNS)
-  getSheet(SHEET_ROBOTS, ROBOT_COLUMNS)
+  getSheet(SHEET_MACHINES, MACHINE_COLUMNS)
   getSheet(SHEET_INSP_EVENTS, EVENT_COLUMNS)
 }

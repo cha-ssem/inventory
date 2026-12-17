@@ -4,11 +4,11 @@ import { planAlerts } from '../../src/domain/monitor/alerts.js'
 const NOW = '2026-10-19T09:00:00.000Z'
 const MIN = 60_000
 const at = (minutesAgo) => new Date(Date.parse(NOW) - minutesAgo * MIN).toISOString()
-const robot = { robotId: 'RV-01', model: 'V1', siteId: 'ST-01', name: 'V1 영상 1호기' }
+const machine = { machineId: 'RV-01', model: 'V1', siteId: 'ST-01', name: 'V1 영상 1호기' }
 const leakRule = { id: 'leak', metric: 'leak', kind: 'BOOL', threshold: 1, windowN: 1, priority: 'HIGH', title: '누수 감지', cooldownMin: 10 }
-const violation = { robot, rule: leakRule, reading: { metric: 'leak', value: 1 } }
+const violation = { machine, rule: leakRule, reading: { metric: 'leak', value: 1 } }
 const openRequest = (overrides = {}) => ({
-  requestId: 'R-1', robotId: 'RV-01', ruleId: 'leak', status: 'REQUESTED', source: 'SENSOR', requestedAt: at(30), lastRecurAt: null, ...overrides,
+  requestId: 'R-1', machineId: 'RV-01', ruleId: 'leak', status: 'REQUESTED', source: 'SENSOR', requestedAt: at(30), lastRecurAt: null, ...overrides,
 })
 
 describe('planAlerts', () => {
@@ -17,7 +17,7 @@ describe('planAlerts', () => {
     expect(action).toEqual({
       kind: 'REQUEST',
       input: {
-        siteId: 'ST-01', robotId: 'RV-01', source: 'SENSOR', priority: 'HIGH', ruleId: 'leak',
+        siteId: 'ST-01', machineId: 'RV-01', source: 'SENSOR', priority: 'HIGH', ruleId: 'leak',
         title: '누수 감지 (V1 영상 1호기)', detail: '센서 기준을 넘었습니다: 누수 감지', reading: { metric: 'leak', value: 1 },
       },
     })
@@ -40,11 +40,11 @@ describe('planAlerts', () => {
 
   it('다른 기준·다른 로봇의 요청은 상관없다', () => {
     expect(planAlerts([violation], [openRequest({ ruleId: 'battery' })], NOW)[0].kind).toBe('REQUEST')
-    expect(planAlerts([violation], [openRequest({ robotId: 'RV-02' })], NOW)[0].kind).toBe('REQUEST')
+    expect(planAlerts([violation], [openRequest({ machineId: 'RV-02' })], NOW)[0].kind).toBe('REQUEST')
   })
 
   it('현장에 배치되지 않은 로봇은 요청을 만들지 않는다', () => {
-    expect(planAlerts([{ ...violation, robot: { ...robot, siteId: null } }], [], NOW)).toEqual([])
+    expect(planAlerts([{ ...violation, machine: { ...machine, siteId: null } }], [], NOW)).toEqual([])
   })
 
   it('한 번에 같은 로봇·기준이 두 번 오면 하나만 만든다', () => {

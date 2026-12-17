@@ -37,14 +37,14 @@ const openFormModal = ({ title, content, save, successMessage, onDone, onMount: 
     },
   })
 
-const robotOptions = (robots, siteId, selected) => {
-  const here = robots.filter((r) => r.siteId === siteId)
-  const others = robots.filter((r) => r.siteId !== siteId)
-  return [...here, ...others].map((r) => option(r.robotId, `${r.name}${r.siteId === siteId ? ' (이 현장)' : ''}`, selected))
+const machineOptions = (machines, siteId, selected) => {
+  const here = machines.filter((r) => r.siteId === siteId)
+  const others = machines.filter((r) => r.siteId !== siteId)
+  return [...here, ...others].map((r) => option(r.machineId, `${r.name}${r.siteId === siteId ? ' (이 현장)' : ''}`, selected))
 }
 
 export const openRequestForm = ({ inspection, onDone, preset = {} }) => {
-  const { sites, robots } = inspection.getState()
+  const { sites, machines } = inspection.getState()
   const activeSites = sites.filter((s) => s.active !== false)
   const firstSite = preset.siteId ?? activeSites[0]?.siteId
   openFormModal({
@@ -54,8 +54,8 @@ export const openRequestForm = ({ inspection, onDone, preset = {} }) => {
         <select class="input" id="rq-site" name="siteId">${activeSites.map((s) => option(s.siteId, s.name, firstSite))}</select>
       </div>
       <div class="field">
-        <label for="rq-robot">로봇 *</label>
-        <select class="input" id="rq-robot" name="robotId">${robotOptions(robots, firstSite, preset.robotId)}</select>
+        <label for="rq-machine">로봇 *</label>
+        <select class="input" id="rq-machine" name="machineId">${machineOptions(machines, firstSite, preset.machineId)}</select>
       </div>
       <div class="field">
         <label for="rq-priority">우선순위 *</label>
@@ -72,7 +72,7 @@ export const openRequestForm = ({ inspection, onDone, preset = {} }) => {
       ${actorField('rq-actor')} ${formButtons('요청 등록')}`,
     onMount: (form) => {
       form.elements.siteId.addEventListener('change', () => {
-        form.elements.robotId.innerHTML = String(html`${robotOptions(robots, form.elements.siteId.value)}`)
+        form.elements.machineId.innerHTML = String(html`${machineOptions(machines, form.elements.siteId.value)}`)
       })
     },
     save: ({ actor, ...values }) => inspection.addRequest({ ...values, source: preset.source, ruleId: preset.ruleId, reading: preset.reading }, actor),

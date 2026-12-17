@@ -1,11 +1,11 @@
 import { raiseAlerts } from '../../data/inspectionActions.js'
 import { formatDateTime } from '../../domain/dates.js'
 import { advance, clearAnomaly, createSimulation, injectAnomaly } from '../../domain/monitor/generator.js'
-import { deployedRobots } from '../../domain/monitor/deployment.js'
+import { deployedMachines } from '../../domain/monitor/deployment.js'
 import { findViolations } from '../../domain/monitor/rules.js'
 import { html, qs, setHtml } from '../dom.js'
 import { toast } from '../feedback.js'
-import { robotCard, updateRobotCard } from '../components/monitorCards.js'
+import { machineCard, updateMachineCard } from '../components/monitorCards.js'
 import { mountLogUpload } from '../components/logUpload.js'
 import { priorityBadge, sectionBanner } from '../inspectionFormat.js'
 
@@ -24,7 +24,7 @@ const feedView = (feed) =>
     ? html`<p class="muted">아직 감지된 이상이 없습니다. 로봇 카드에서 [이상 넣기]를 눌러 보세요.</p>`
     : html`<ul class="alert-feed">${feed.map(feedItem)}</ul>`
 
-const noRobotsView = html`<div class="empty">
+const noMachinesView = html`<div class="empty">
   현장에 나가 있는 로봇이 없습니다. <a href="#/settings">설정 → 수중 점검 로봇 현장점검 샘플</a>에서 샘플을 불러오세요.
 </div>`
 
@@ -40,14 +40,14 @@ const layout = (deployed, siteName, autoRequest) => html`${sectionBanner()}<div 
     <div class="panel-head"><h2>최근 감지</h2></div>
     <div class="feed-slot" data-testid="alert-feed"></div>
   </section>
-  <div class="robot-grid">${deployed.length === 0 ? noRobotsView : deployed.map((r) => robotCard(r, siteName(r.siteId)))}</div>
+  <div class="machine-grid">${deployed.length === 0 ? noMachinesView : deployed.map((r) => machineCard(r, siteName(r.siteId)))}</div>
   <section class="panel log-slot"></section>`
 
 // 위반을 점검 요청으로 기록하고 결과를 "최근 감지"에 보여 준다.
 // 저장 경고가 나면 자동 생성을 끄고, 만들지 못한 것은 한 번만 알리고 한동안 다시 시도하지 않는다.
 // suppressed는 화면을 다시 그려도 이어지도록 renderMonitor가 넘겨준다.
 const createAlertRecorder = ({ inspection, suppressed, onFeed, onStorageWarning }) => {
-  const isSuppressed = (v) => (suppressed.get(`${v.robot.robotId}|${v.rule.id}`) ?? 0) > Date.now()
+  const isSuppressed = (v) => (suppressed.get(`${v.machine.machineId}|${v.rule.id}`) ?? 0) > Date.now()
 
   return (violations, source) => {
     const allowed = violations.filter((v) => !isSuppressed(v))
@@ -69,7 +69,7 @@ const createAlertRecorder = ({ inspection, suppressed, onFeed, onStorageWarning 
 // session: 다시 그려도 이어지는 값 { autoRequest, feed, suppressed }와 지금 화면의 피드를 그리는 drawFeed
 const mountMonitor = (view, { inspection }, session) => {
   const state = inspection.getState()
-  const deployed = deployedRobots(state)
+  const deployed = deployedMachines(state)
   const siteName = (siteId) => state.sites.find((s) => s.siteId === siteId)?.name ?? '본사 정비 중'
   let sim = createSimulation(deployed)
   let running = true
@@ -98,11 +98,11 @@ const mountMonitor = (view, { inspection }, session) => {
   const tick = () => {
     if (!running || document.hidden) return
     sim = advance(sim)
-    const violations = deployed.flatMap((robot) => {
-      const found = findViolations(robot.model, sim.history[robot.robotId])
-      const card = qs(view, `[data-robot-id="${robot.robotId}"]`)
-      if (card) updateRobotCard(card, { history: sim.history[robot.robotId], violations: found, anomaly: sim.anomalies[robot.robotId] })
-      return found.map((v) => ({ ...v, robot }))
+    const violations = deployed.flatMap((machine) => {
+      const found = findViolations(machine.model, sim.history[machine.machineId])
+      const card = qs(view, `[data-machine-id="${machine.machineId}"]`)
+      if (card) updateMachineCard(card, { history: sim.history[machine.machineId], violations: found, anomaly: sim.anomalies[machine.machineId] })
+      return found.map((v) => ({ ...v, machine }))
     })
     if (session.autoRequest) record(violations, 'SENSOR')
   }
@@ -110,7 +110,7 @@ const mountMonitor = (view, { inspection }, session) => {
   view.addEventListener('click', (event) => {
     const inject = event.target.closest('[data-inject]')?.dataset.inject
     const clear = event.target.closest('[data-clear]')?.dataset.clear
-    if (inject) sim = injectAnomaly(sim, inject, qs(event.target.closest('.robot-card'), '[data-anomaly-select]').value)
+    if (inject) sim = injectAnomaly(sim, inject, qs(event.target.closest('.machine-card'), '[data-anomaly-select]').value)
     if (clear) sim = clearAnomaly(sim, clear)
     const toggle = event.target.closest('[data-toggle]')
     if (toggle) {
@@ -132,8 +132,8 @@ const mountMonitor = (view, { inspection }, session) => {
 
 // 로봇·현장 목록이 바뀌면(동기화, 다른 탭) 화면을 새로 그린다. 그래야 옮겨진 로봇의 예전 현장으로 요청이 생기지 않는다.
 // 다른 탭이 저장하면 같은 내용이어도 새 객체로 읽히므로, 감시에 쓰는 값으로 비교한다
-const deploymentKey = ({ robots, sites }) =>
-  JSON.stringify([robots.map((r) => [r.robotId, r.model, r.siteId, r.active, r.name]), sites.map((s) => [s.siteId, s.active, s.name])])
+const deploymentKey = ({ machines, sites }) =>
+  JSON.stringify([machines.map((r) => [r.machineId, r.model, r.siteId, r.active, r.name]), sites.map((s) => [s.siteId, s.active, s.name])])
 
 export const renderMonitor = (container, deps) => {
   const { inspection } = deps

@@ -6,8 +6,8 @@ const LATER = '2026-10-19T10:00:00.000Z'
 const snapshot = {
   stats: { completed: 2, ok: 1, issue: 1, fail: 0, newRequests: 3, open: 1, urgentOpen: 1, partsUsed: 2 },
   completed: [
-    { requestId: 'R-1', siteName: '청솔댐 취수탑', robotName: 'V1', title: '정기 점검', result: 'OK', findings: '이상 없음', actions: '', usedParts: [] },
-    { requestId: 'R-2', siteName: '가람대교 교각 P7', robotName: 'V1', title: '균열', result: 'ISSUE', findings: '균열 0.3mm', actions: '정밀진단 요청', usedParts: [{ partNo: 'YP-SP-001', qty: 2 }] },
+    { requestId: 'R-1', siteName: '청솔댐 취수탑', machineName: 'V1', title: '정기 점검', result: 'OK', findings: '이상 없음', actions: '', usedParts: [] },
+    { requestId: 'R-2', siteName: '가람대교 교각 P7', machineName: 'V1', title: '균열', result: 'ISSUE', findings: '균열 0.3mm', actions: '정밀진단 요청', usedParts: [{ partNo: 'YP-SP-001', qty: 2 }] },
   ],
   newRequests: [],
   open: [{ requestId: 'R-3', siteName: '해오름 원전', title: '누수 감지', priority: 'HIGH', status: 'ASSIGNED', assignee: '박점검', dueDate: '2026-10-20' }],

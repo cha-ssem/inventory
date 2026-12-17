@@ -50,11 +50,11 @@ const nextEventTime = (request, now) => {
   return new Date(Date.parse(last) + 1).toISOString()
 }
 
-const validateRequestInput = (input, { sites, robots }) => {
+const validateRequestInput = (input, { sites, machines }) => {
   const site = sites.find((s) => s.siteId === input.siteId)
   if (!site) return { error: '현장을 고르세요.' }
   if (site.active === false) return { error: `사용 중지된 현장입니다: ${site.name}` }
-  if (!robots.some((r) => r.robotId === input.robotId)) return { error: '로봇을 고르세요.' }
+  if (!machines.some((r) => r.machineId === input.machineId)) return { error: '로봇을 고르세요.' }
   const source = input.source ?? 'MANUAL'
   if (!SOURCES[source]) return { error: '알 수 없는 요청 출처입니다.' }
   if (!PRIORITIES[input.priority]) return { error: '우선순위를 고르세요.' }
@@ -63,7 +63,7 @@ const validateRequestInput = (input, { sites, robots }) => {
   if (!title) return { error: '점검 제목을 입력하세요.' }
   const lengthError = checkLength(title, INSPECTION_LIMITS.maxTitle, '제목') || checkLength(detail, INSPECTION_LIMITS.maxDetail, '설명')
   if (lengthError) return { error: lengthError }
-  return { value: { siteId: site.siteId, robotId: input.robotId, source, priority: input.priority, title, detail } }
+  return { value: { siteId: site.siteId, machineId: input.machineId, source, priority: input.priority, title, detail } }
 }
 
 // 점검 요청을 새로 만든다. 센서·로그가 만든 요청은 규칙 ID와 측정값을 함께 남긴다.
@@ -179,7 +179,7 @@ const isAutoRequest = (event) => event.type === REQUEST && event.payload.source 
 // 같은 로봇·같은 기준으로 이미 열린 자동 요청 (여러 기기가 동시에 같은 이상을 감지한 경우를 찾는다)
 const openAutoTwin = (requests, event) =>
   [...requests.values()].find(
-    (r) => r.source !== 'MANUAL' && r.ruleId === event.payload.ruleId && r.robotId === event.payload.robotId && isOpenStatus(r.status),
+    (r) => r.source !== 'MANUAL' && r.ruleId === event.payload.ruleId && r.machineId === event.payload.machineId && isOpenStatus(r.status),
   )
 
 // 다른 기기의 같은 자동 요청은 앞 요청의 재발생으로 합친다 (동기화 뒤 어느 기기에서 봐도 1건)

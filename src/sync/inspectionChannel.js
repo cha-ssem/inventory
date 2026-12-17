@@ -1,4 +1,4 @@
-import { isValidEvent, isValidRobot, isValidSite } from '../domain/inspection/validation.js'
+import { isValidEvent, isValidMachine, isValidSite } from '../domain/inspection/validation.js'
 import { ABORTED, assertShape, isUnsupported, joinNotices } from './channelUtils.js'
 import { readJson, writeJson } from './kvJson.js'
 import { countChanged, mergeLatest, unionById } from './merge.js'
@@ -10,16 +10,16 @@ export const INSPECTION_SYNC_KEYS = Object.freeze({
   meta: 'samkwang-inventory:insp-sync-meta',
 })
 
-const EMPTY_OUTBOX = Object.freeze({ sites: [], robots: [], events: [] })
+const EMPTY_OUTBOX = Object.freeze({ sites: [], machines: [], events: [] })
 const EMPTY_META = Object.freeze({ offset: 0, lastRowId: null })
 const MASTERS = [
   ['sites', 'siteId'],
-  ['robots', 'robotId'],
+  ['machines', 'machineId'],
 ]
 const BATCH_SIZE = 500
 const UNSUPPORTED_NOTICE = '점검 기록은 아직 시트에 올리지 못했습니다. Apps Script를 최신 버전으로 다시 배포하세요.'
 
-const outboxSize = (box) => box.sites.length + box.robots.length + box.events.length
+const outboxSize = (box) => box.sites.length + box.machines.length + box.events.length
 
 const enqueue = (box, change) => {
   const next = { events: unionById(box.events, change.events ?? []).items }
@@ -33,7 +33,7 @@ const enqueue = (box, change) => {
 
 const takeBatch = (box) => ({
   sites: box.sites.slice(0, BATCH_SIZE),
-  robots: box.robots.slice(0, BATCH_SIZE),
+  machines: box.machines.slice(0, BATCH_SIZE),
   events: box.events.slice(0, BATCH_SIZE),
 })
 
@@ -51,10 +51,10 @@ const ackBatch = (box, sent, handledIds) => {
 // 받은 데이터를 이 기기 데이터와 합친다. 점검 데이터는 지우지 않으므로 전체를 다시 받아도 합치기만 하면 된다.
 const mergeInspection = (local, remote) => {
   const sites = mergeLatest(local.sites, remote.sites, 'siteId')
-  const robots = mergeLatest(local.robots, remote.robots, 'robotId')
+  const machines = mergeLatest(local.machines, remote.machines, 'machineId')
   const events = unionById(local.events, remote.events)
-  if (!sites.changed && !robots.changed && !events.changed) return local
-  return { sites: sites.items, robots: robots.items, events: events.items }
+  if (!sites.changed && !machines.changed && !events.changed) return local
+  return { sites: sites.items, machines: machines.items, events: events.items }
 }
 
 // isConnected·requestSync: 엔진의 연결 여부와 "곧 동기화" 요청 (엔진이 채널보다 나중에 만들어져서 함수로 받는다)
@@ -105,15 +105,15 @@ export const createInspectionChannel = ({ store, kv, isConnected, requestSync })
     const result = await client.request('inspPull', { offset, lastRowId })
     if (!isCurrent()) return ABORTED
     if (!result.ok) return isUnsupported(result) ? { ok: true, unsupported: true } : result
-    assertShape(Array.isArray(result.sites) && Array.isArray(result.robots) && Array.isArray(result.events) && Number.isInteger(result.total), 'inspPull')
+    assertShape(Array.isArray(result.sites) && Array.isArray(result.machines) && Array.isArray(result.events) && Number.isInteger(result.total), 'inspPull')
 
-    const remote = { sites: result.sites.filter(isValidSite), robots: result.robots.filter(isValidRobot), events: result.events.filter(isValidEvent) }
+    const remote = { sites: result.sites.filter(isValidSite), machines: result.machines.filter(isValidMachine), events: result.events.filter(isValidEvent) }
     const dropped = (result.invalidCount || 0) + result.events.length - remote.events.length
     let received = 0
     const applied = store.applyRemote((current) => {
       const next = mergeInspection(current, remote)
       received =
-        countChanged(current.sites, next.sites, 'siteId') + countChanged(current.robots, next.robots, 'robotId') + countChanged(current.events, next.events, 'id')
+        countChanged(current.sites, next.sites, 'siteId') + countChanged(current.machines, next.machines, 'machineId') + countChanged(current.events, next.events, 'id')
       return next
     })
     // 브라우저에 저장하지 못했으면 받은 위치를 옮기지 않는다 (다음에 다시 받음)

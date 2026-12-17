@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest'
-import { generateInspectionSample, generateRobotStock } from '../../src/data/inspectionSample.js'
-import { ROBOT_PARTS } from '../../src/data/youngpoongCatalog.js'
+import { generateInspectionSample, generateMachineStock } from '../../src/data/inspectionSample.js'
+import { MACHINE_PARTS } from '../../src/data/facilityCatalog.js'
 import { isValidInspectionState } from '../../src/domain/inspection/validation.js'
 import { isValidPart, isValidTransaction } from '../../src/domain/backup.js'
 import { MODEL_METRICS, SECTORS } from '../../src/domain/inspection/constants.js'
@@ -17,23 +17,23 @@ describe('generateInspectionSample', () => {
 
   it('여러 분야의 현장 8곳과 로봇 6대를 담는다', () => {
     expect(sample.sites).toHaveLength(8)
-    expect(sample.robots).toHaveLength(6)
+    expect(sample.machines).toHaveLength(6)
     const sectors = new Set(sample.sites.map((s) => s.sector))
     expect(sectors.size).toBe(Object.keys(SECTORS).length)
-    expect(new Set(sample.robots.map((r) => r.model))).toEqual(new Set(Object.keys(MODEL_METRICS)))
+    expect(new Set(sample.machines.map((r) => r.model))).toEqual(new Set(Object.keys(MODEL_METRICS)))
   })
 
   it('로봇은 있는 현장에만 배치한다', () => {
     const siteIds = new Set(sample.sites.map((s) => s.siteId))
-    sample.robots.forEach((r) => expect(r.siteId === null || siteIds.has(r.siteId)).toBe(true))
+    sample.machines.forEach((r) => expect(r.siteId === null || siteIds.has(r.siteId)).toBe(true))
   })
 
   it('이벤트의 현장·로봇은 모두 존재한다', () => {
     const siteIds = new Set(sample.sites.map((s) => s.siteId))
-    const robotIds = new Set(sample.robots.map((r) => r.robotId))
+    const machineIds = new Set(sample.machines.map((r) => r.machineId))
     sample.events.filter((e) => e.type === 'REQUEST').forEach((e) => {
       expect(siteIds.has(e.payload.siteId)).toBe(true)
-      expect(robotIds.has(e.payload.robotId)).toBe(true)
+      expect(machineIds.has(e.payload.machineId)).toBe(true)
     })
   })
 
@@ -65,7 +65,7 @@ describe('generateInspectionSample', () => {
   })
 
   it('점검에 쓴 부품은 로봇 부품 목록에 있다', () => {
-    const partNos = new Set(ROBOT_PARTS.map((p) => p.partNo))
+    const partNos = new Set(MACHINE_PARTS.map((p) => p.partNo))
     sample.events
       .filter((e) => e.type === 'COMPLETE')
       .flatMap((e) => e.payload.usedParts)
@@ -73,17 +73,17 @@ describe('generateInspectionSample', () => {
   })
 })
 
-describe('generateRobotStock', () => {
+describe('generateMachineStock', () => {
   it('로봇 부품과 첫 입고 기록을 만든다', () => {
-    const { parts, transactions } = generateRobotStock({ now: NOW })
-    expect(parts).toHaveLength(ROBOT_PARTS.length)
+    const { parts, transactions } = generateMachineStock({ now: NOW })
+    expect(parts).toHaveLength(MACHINE_PARTS.length)
     parts.forEach((p) => expect(isValidPart(p)).toBe(true))
     transactions.forEach((t) => expect(isValidTransaction(t)).toBe(true))
-    expect(transactions.filter((t) => t.type === 'IN')).toHaveLength(ROBOT_PARTS.length)
+    expect(transactions.filter((t) => t.type === 'IN')).toHaveLength(MACHINE_PARTS.length)
   })
 
   it('샘플 점검에서 쓴 부품은 출고 기록으로 남기고(메모에 요청 번호), 재고가 모자라지 않다', () => {
-    const { transactions } = generateRobotStock({ now: NOW })
+    const { transactions } = generateMachineStock({ now: NOW })
     const used = generateInspectionSample({ now: NOW }).events.filter((e) => e.type === 'COMPLETE').flatMap((e) =>
       e.payload.usedParts.map((u) => ({ ...u, requestId: e.requestId })),
     )
@@ -98,11 +98,11 @@ describe('generateRobotStock', () => {
   })
 
   it('기록은 시간 순서다 (입고가 출고보다 먼저)', () => {
-    const times = generateRobotStock({ now: NOW }).transactions.map((t) => t.createdAt)
+    const times = generateMachineStock({ now: NOW }).transactions.map((t) => t.createdAt)
     expect([...times].sort()).toEqual(times)
   })
 
   it('품번은 YP- 로 시작해서 삼광 부품(SK-)과 겹치지 않는다', () => {
-    ROBOT_PARTS.forEach((p) => expect(p.partNo).toMatch(/^YP-[A-Z]+-\d{3}$/))
+    MACHINE_PARTS.forEach((p) => expect(p.partNo).toMatch(/^YP-[A-Z]+-\d{3}$/))
   })
 })

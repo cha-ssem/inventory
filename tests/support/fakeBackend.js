@@ -19,7 +19,7 @@ export const createFakeBackend = ({ token = FAKE_TOKEN } = {}) => {
   // ocrResult: ocr 요청에 돌려줄 AI 결과(명세서) 또는 { ok: false, ... } 오류. mappings: 대응표 시트
   const db = { parts: [], transactions: [], version: 'v1', revision: 0, online: true, hooks: {}, requests: [], ocrResult: null, ocrFiles: [], mappings: [],
     // 현장점검 시트. inspectionSupported=false면 점검 기능이 없던 예전 배포처럼 응답한다
-    sites: [], robots: [], events: [], inspectionSupported: true,
+    sites: [], machines: [], events: [], inspectionSupported: true,
     // reportResult: reportDraft 요청에 돌려줄 AI 문단 또는 { ok: false, ... } 오류. reportInputs: 받은 보고서 데이터
     reportResult: null, reportInputs: [],
     // reports: 제출된 보고서 줄 { reportKey, submittedAt, mailStatus }, mails: 보낸 메일, mailFails: 메일 실패 흉내
@@ -70,11 +70,11 @@ export const createFakeBackend = ({ token = FAKE_TOKEN } = {}) => {
       return { ok: true, saved: plan.upserts.length, rejected: plan.rejected }
     },
     inspPush: (req) => {
-      const plan = gs.planInspectionPush({ sites: db.sites, robots: db.robots, eventIds: db.events.map((e) => e.id) }, req)
+      const plan = gs.planInspectionPush({ sites: db.sites, machines: db.machines, eventIds: db.events.map((e) => e.id) }, req)
       const upsert = (list, upserts) =>
         upserts.reduce((acc, u) => (u.rowIndex === null ? [...acc, u.item] : acc.map((x, i) => (i === u.rowIndex ? u.item : x))), list)
       db.sites = upsert(db.sites, plan.siteUpserts)
-      db.robots = upsert(db.robots, plan.robotUpserts)
+      db.machines = upsert(db.machines, plan.machineUpserts)
       db.events = [...db.events, ...plan.appendEvents]
       return { ok: true, acceptedIds: plan.acceptedIds, duplicateIds: plan.duplicateIds, rejected: plan.rejected, rejectedMasters: plan.rejectedMasters, total: db.events.length }
     },
@@ -83,7 +83,7 @@ export const createFakeBackend = ({ token = FAKE_TOKEN } = {}) => {
       const full = gs.needsFullEventPull(offset, req.lastRowId, offset > 0 ? db.events[offset - 1]?.id ?? null : null)
       const valid = gs.filterValidEvents(db.events.slice(full ? 0 : offset))
       return {
-        ok: true, full, sites: db.sites, robots: db.robots, events: valid.events, invalidCount: valid.invalidCount,
+        ok: true, full, sites: db.sites, machines: db.machines, events: valid.events, invalidCount: valid.invalidCount,
         total: db.events.length, lastRowId: db.events.at(-1)?.id ?? null,
       }
     },

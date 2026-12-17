@@ -6,9 +6,9 @@ const report = {
   siteIds: ['ST-01'], siteNames: ['청솔댐 취수탑'], author: '김수중', body: { summary: '기존' },
   snapshot: {
     stats: { completed: 1, ok: 1, issue: 0, fail: 0, newRequests: 1, open: 1, urgentOpen: 0, partsUsed: 0 },
-    completed: [{ requestId: 'R-1', siteId: 'ST-01', siteName: '청솔댐 취수탑', robotId: 'RV-01', robotName: 'V1', title: '정기 점검', priority: 'MID', source: 'MANUAL', completedAt: '2026-10-19T01:00:00.000Z', completedBy: '이로봇', result: 'OK', findings: '이상 없음', actions: '', usedParts: [] }],
+    completed: [{ requestId: 'R-1', siteId: 'ST-01', siteName: '청솔댐 취수탑', machineId: 'RV-01', machineName: 'V1', title: '정기 점검', priority: 'MID', source: 'MANUAL', completedAt: '2026-10-19T01:00:00.000Z', completedBy: '이로봇', result: 'OK', findings: '이상 없음', actions: '', usedParts: [] }],
     newRequests: [{ requestId: 'R-2', siteName: '청솔댐 취수탑', title: '새 요청' }],
-    open: [{ requestId: 'R-2', siteId: 'ST-01', siteName: '청솔댐 취수탑', robotName: 'V1', title: '새 요청', priority: 'LOW', status: 'REQUESTED', assignee: '', dueDate: '', requestedAt: '2026-10-19T02:00:00.000Z' }],
+    open: [{ requestId: 'R-2', siteId: 'ST-01', siteName: '청솔댐 취수탑', machineName: 'V1', title: '새 요청', priority: 'LOW', status: 'REQUESTED', assignee: '', dueDate: '', requestedAt: '2026-10-19T02:00:00.000Z' }],
   },
 }
 
@@ -17,7 +17,7 @@ describe('buildAiInput', () => {
     const input = buildAiInput(report)
     expect(input).toEqual({
       title: report.title, period: 'DAILY', from: '2026-10-19', to: '2026-10-19', siteNames: ['청솔댐 취수탑'], stats: report.snapshot.stats,
-      completed: [{ siteName: '청솔댐 취수탑', robotName: 'V1', title: '정기 점검', result: 'OK', findings: '이상 없음', actions: '', usedParts: [], completedAt: '2026-10-19T01:00:00.000Z' }],
+      completed: [{ siteName: '청솔댐 취수탑', machineName: 'V1', title: '정기 점검', result: 'OK', findings: '이상 없음', actions: '', usedParts: [], completedAt: '2026-10-19T01:00:00.000Z' }],
       open: [{ siteName: '청솔댐 취수탑', title: '새 요청', priority: 'LOW', status: 'REQUESTED', assignee: '', dueDate: '' }],
     })
     expect(JSON.stringify(input)).not.toContain('김수중')

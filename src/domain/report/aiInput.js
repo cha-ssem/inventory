@@ -14,8 +14,8 @@ export const buildAiInput = ({ title, period, from, to, siteNames, snapshot }) =
   to,
   siteNames,
   stats: snapshot.stats,
-  completed: snapshot.completed.map(({ siteName, robotName, title: t, result, findings, actions, usedParts, completedAt }) => ({
-    siteName, robotName, title: t, result, findings, actions, usedParts, completedAt,
+  completed: snapshot.completed.map(({ siteName, machineName, title: t, result, findings, actions, usedParts, completedAt }) => ({
+    siteName, machineName, title: t, result, findings, actions, usedParts, completedAt,
   })),
   open: snapshot.open.map(({ siteName, title: t, priority, status, assignee, dueDate }) => ({ siteName, title: t, priority, status, assignee, dueDate })),
 })

@@ -1,4 +1,4 @@
-import { PRIORITIES, RESULTS, ROBOT_MODELS, SECTORS, SOURCES, STATUSES } from '../domain/inspection/constants.js'
+import { PRIORITIES, RESULTS, MACHINE_MODELS, SECTORS, SOURCES, STATUSES } from '../domain/inspection/constants.js'
 import { html } from './dom.js'
 
 const INSPECTOR_KEY = 'samkwang-inventory:inspector'
@@ -22,9 +22,9 @@ export const siteLabel = (sites, siteId) => {
   return site ? `${site.name} (${SECTORS[site.sector]})` : siteId
 }
 
-export const robotLabel = (robots, robotId) => {
-  const robot = robots.find((r) => r.robotId === robotId)
-  return robot ? `${robot.name} · ${ROBOT_MODELS[robot.model]}` : robotId
+export const machineLabel = (machines, machineId) => {
+  const machine = machines.find((r) => r.machineId === machineId)
+  return machine ? `${machine.name} · ${MACHINE_MODELS[machine.model]}` : machineId
 }
 
 export const option = (value, label, selected) => html`<option value="${value}" ${selected === value ? 'selected' : ''}>${label}</option>`

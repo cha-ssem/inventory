@@ -8,7 +8,7 @@ import { createFakeBackend } from '../support/fakeBackend.js'
 
 const NOW = '2026-10-19T09:00:00.000Z'
 const CONFIG = { url: 'https://script.google.com/macros/s/AKfycbx/exec', token: 'tok0123456789abcdef' }
-const request = { siteId: 'ST-01', robotId: 'RV-01', priority: 'HIGH', title: '수문 점검' }
+const request = { siteId: 'ST-01', machineId: 'RV-01', priority: 'HIGH', title: '수문 점검' }
 
 const memoryKv = () => {
   const map = new Map()
@@ -76,7 +76,7 @@ describe('점검 동기화 채널', () => {
     a.inspection.loadSample()
     expect(await a.engine.connect(CONFIG, 'merge')).toEqual({ ok: true })
     expect(server.db.sites).toHaveLength(8)
-    expect(server.db.robots).toHaveLength(6)
+    expect(server.db.machines).toHaveLength(6)
     expect(server.db.events).toHaveLength(a.inspection.getState().events.length)
     expect(actions(server)).toEqual(['ping', 'pull', 'inspPush', 'inspPull'])
     expect(a.channel.pending()).toBe(0)

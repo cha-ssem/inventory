@@ -173,7 +173,7 @@ function buildReportHtml(sub, submittedAt) {
     var parts = c.usedParts.map(function (u) {
       return u.partNo + ' ×' + u.qty
     }).join(', ')
-    return [c.siteName, c.robotName, c.title, RESULT_LABELS[c.result] || c.result, parts || '-']
+    return [c.siteName, c.machineName, c.title, RESULT_LABELS[c.result] || c.result, parts || '-']
   }))
   var open = htmlTable(['우선', '현장', '점검', '상태', '담당', '예정일'], sub.open.map(function (o) {
     return [PRIORITY_LABELS[o.priority] || o.priority, o.siteName, o.title, STATUS_LABELS[o.status] || o.status, o.assignee || '-', o.dueDate || '-']

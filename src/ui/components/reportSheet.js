@@ -28,7 +28,7 @@ const completedTable = (items) =>
             (c) => html`<tr>
               <td class="nowrap">${formatDateTime(c.completedAt)}</td>
               <td>${c.siteName}</td>
-              <td>${c.robotName}</td>
+              <td>${c.machineName}</td>
               <td>${c.title}</td>
               <td class="nowrap">${RESULTS[c.result] ?? c.result}</td>
               <td>${partsText(c.usedParts)}</td>

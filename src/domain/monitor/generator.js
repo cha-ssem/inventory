@@ -38,15 +38,15 @@ const round1 = (v) => Math.round(v * 10) / 10
 const clamp = (metric, v) => Math.min(METRICS[metric].max, Math.max(METRICS[metric].min, v))
 
 // 현장에 나가 있는 로봇만 센서를 돌린다 (본사 정비 중인 로봇은 제외)
-export const createSimulation = (robots, seed = Date.now()) => {
-  const deployed = robots.filter((r) => r.siteId && MODEL_METRICS[r.model])
+export const createSimulation = (machines, seed = Date.now()) => {
+  const deployed = machines.filter((r) => r.siteId && MODEL_METRICS[r.model])
   return {
     seed,
     tick: 0,
-    robots: deployed.map((r) => ({ robotId: r.robotId, model: r.model })),
+    machines: deployed.map((r) => ({ machineId: r.machineId, model: r.model })),
     anomalies: {},
-    battery: Object.fromEntries(deployed.map((r) => [r.robotId, BATTERY_START])),
-    history: Object.fromEntries(deployed.map((r) => [r.robotId, Object.fromEntries(MODEL_METRICS[r.model].map((m) => [m, []]))])),
+    battery: Object.fromEntries(deployed.map((r) => [r.machineId, BATTERY_START])),
+    history: Object.fromEntries(deployed.map((r) => [r.machineId, Object.fromEntries(MODEL_METRICS[r.model].map((m) => [m, []]))])),
   }
 }
 
@@ -68,29 +68,29 @@ export const advance = (sim) => {
   const random = createRandom(sim.seed + sim.tick * 7919)
   const battery = {}
   const history = {}
-  sim.robots.forEach(({ robotId, model }, index) => {
-    const anomaly = sim.anomalies[robotId]
-    battery[robotId] = nextBattery(sim.battery[robotId], anomaly)
-    const context = { random, anomaly, battery: battery[robotId], offset: index * 3 }
-    history[robotId] = Object.fromEntries(
-      MODEL_METRICS[model].map((metric) => [metric, [...sim.history[robotId][metric], readMetric(metric, context)].slice(-HISTORY_LIMIT)]),
+  sim.machines.forEach(({ machineId, model }, index) => {
+    const anomaly = sim.anomalies[machineId]
+    battery[machineId] = nextBattery(sim.battery[machineId], anomaly)
+    const context = { random, anomaly, battery: battery[machineId], offset: index * 3 }
+    history[machineId] = Object.fromEntries(
+      MODEL_METRICS[model].map((metric) => [metric, [...sim.history[machineId][metric], readMetric(metric, context)].slice(-HISTORY_LIMIT)]),
     )
   })
   return { ...sim, tick: sim.tick + 1, battery, history }
 }
 
-export const injectAnomaly = (sim, robotId, kind) => {
-  const robot = sim.robots.find((r) => r.robotId === robotId)
-  if (!robot || !anomaliesFor(robot.model).includes(kind)) return sim
-  return { ...sim, anomalies: { ...sim.anomalies, [robotId]: kind } }
+export const injectAnomaly = (sim, machineId, kind) => {
+  const machine = sim.machines.find((r) => r.machineId === machineId)
+  if (!machine || !anomaliesFor(machine.model).includes(kind)) return sim
+  return { ...sim, anomalies: { ...sim.anomalies, [machineId]: kind } }
 }
 
 // 정상화: 배터리 급감이었으면 배터리를 교체한 것으로 본다
-export const clearAnomaly = (sim, robotId) => {
-  const { [robotId]: removed, ...rest } = sim.anomalies
-  const battery = removed === 'batteryDrain' ? { ...sim.battery, [robotId]: BATTERY_START } : sim.battery
+export const clearAnomaly = (sim, machineId) => {
+  const { [machineId]: removed, ...rest } = sim.anomalies
+  const battery = removed === 'batteryDrain' ? { ...sim.battery, [machineId]: BATTERY_START } : sim.battery
   return { ...sim, anomalies: rest, battery }
 }
 
-export const latest = (sim, robotId) =>
-  Object.fromEntries(Object.entries(sim.history[robotId] ?? {}).map(([metric, values]) => [metric, values.at(-1)]))
+export const latest = (sim, machineId) =>
+  Object.fromEntries(Object.entries(sim.history[machineId] ?? {}).map(([metric, values]) => [metric, values.at(-1)]))

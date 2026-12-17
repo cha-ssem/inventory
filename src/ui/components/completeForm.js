@@ -1,5 +1,5 @@
 import { completeInspection } from '../../data/inspectionActions.js'
-import { MODEL_PARTS } from '../../data/youngpoongCatalog.js'
+import { MODEL_PARTS } from '../../data/facilityCatalog.js'
 import { INSPECTION_LIMITS, RESULTS } from '../../domain/inspection/constants.js'
 import { formatNumber, html, qs, qsa } from '../dom.js'
 import { option } from '../inspectionFormat.js'
@@ -29,8 +29,8 @@ const readUsedParts = (form) => {
     .filter((u) => u.partNo)
 }
 
-export const openCompleteForm = ({ store, inspection, request, robot, onDone }) => {
-  const choices = partChoices(store, robot?.model)
+export const openCompleteForm = ({ store, inspection, request, machine, onDone }) => {
+  const choices = partChoices(store, machine?.model)
   openFormModal({
     title: '점검 완료',
     content: html`<p class="confirm-message">${request.title}</p>

@@ -2,7 +2,7 @@ import { canTransition, createRequestEvent, createTransitionEvent, foldRequests,
 import { generateInspectionSample } from './inspectionSample.js'
 
 export const INSPECTION_STORAGE_KEY = 'samkwang-inventory:inspection:v1'
-export const EMPTY_INSPECTION = Object.freeze({ sites: [], robots: [], events: [] })
+export const EMPTY_INSPECTION = Object.freeze({ sites: [], machines: [], events: [] })
 
 const SAVE_WARNING = '브라우저에 저장하지 못했습니다. 화면을 닫으면 방금 내용이 사라질 수 있습니다.'
 const REPLACED = Object.freeze({ replaced: true })
@@ -65,9 +65,9 @@ export const createInspectionStore = ({ storage, now = () => new Date().toISOStr
   const context = (actor) => ({ now: now(), makeId, actor })
 
   // 같은 로봇·기준의 자동 요청이 이미 열려 있는지 (저장 직전 최신 상태로 한 번 더 확인)
-  const hasOpenAutoRequest = ({ source, ruleId, robotId }) =>
+  const hasOpenAutoRequest = ({ source, ruleId, machineId }) =>
     source !== undefined && source !== 'MANUAL' && Boolean(ruleId) &&
-    [...getRequests().values()].some((r) => r.source !== 'MANUAL' && r.ruleId === ruleId && r.robotId === robotId && isOpenStatus(r.status))
+    [...getRequests().values()].some((r) => r.source !== 'MANUAL' && r.ruleId === ruleId && r.machineId === machineId && isOpenStatus(r.status))
 
   const addRequest = (input, actor = '') => {
     syncFromStorage()

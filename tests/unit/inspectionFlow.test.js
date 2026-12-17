@@ -10,13 +10,13 @@ import {
 const AT = '2026-10-19T01:00:00.000Z'
 const site = { siteId: 'ST-01', name: '청솔댐 취수탑', sector: 'DAM', active: true, updatedAt: AT }
 const stopped = { siteId: 'ST-02', name: '중지 현장', sector: 'DAM', active: false, updatedAt: AT }
-const robot = { robotId: 'RV-01', model: 'V1', name: 'V1 1호기', siteId: 'ST-01', active: true, updatedAt: AT }
-const masters = { sites: [site, stopped], robots: [robot] }
+const machine = { machineId: 'RV-01', model: 'V1', name: 'V1 1호기', siteId: 'ST-01', active: true, updatedAt: AT }
+const masters = { sites: [site, stopped], machines: [machine] }
 
 let n = 0
 const ctx = (at = AT) => ({ now: at, makeId: () => `id-${++n}`, actor: '김수중' })
 
-const requestInput = { siteId: 'ST-01', robotId: 'RV-01', priority: 'HIGH', title: ' 정기 점검 ', detail: '' }
+const requestInput = { siteId: 'ST-01', machineId: 'RV-01', priority: 'HIGH', title: ' 정기 점검 ', detail: '' }
 
 const newRequest = (input = requestInput, at = AT) => {
   const result = createRequestEvent(input, masters, ctx(at))
@@ -34,7 +34,7 @@ const step = (events, type, input = {}, at = AT) => {
 describe('createRequestEvent', () => {
   it('점검 요청 이벤트를 만든다 (요청 ID 새로 발급, 글자 앞뒤 공백 제거)', () => {
     const event = newRequest()
-    expect(event).toMatchObject({ type: 'REQUEST', at: AT, actor: '김수중', payload: { siteId: 'ST-01', robotId: 'RV-01', source: 'MANUAL', priority: 'HIGH', title: '정기 점검' } })
+    expect(event).toMatchObject({ type: 'REQUEST', at: AT, actor: '김수중', payload: { siteId: 'ST-01', machineId: 'RV-01', source: 'MANUAL', priority: 'HIGH', title: '정기 점검' } })
     expect(event.requestId).toMatch(/^R-/)
     expect(event.id).not.toBe(event.requestId)
   })
@@ -42,7 +42,7 @@ describe('createRequestEvent', () => {
   it.each([
     ['없는 현장', { siteId: 'ST-99' }, /현장/],
     ['사용 중지된 현장', { siteId: 'ST-02' }, /사용 중지/],
-    ['없는 로봇', { robotId: 'RV-99' }, /로봇/],
+    ['없는 로봇', { machineId: 'RV-99' }, /로봇/],
     ['제목 없음', { title: '  ' }, /제목/],
     ['긴 제목', { title: '가'.repeat(101) }, /100자/],
     ['긴 설명', { detail: '가'.repeat(501) }, /500자/],

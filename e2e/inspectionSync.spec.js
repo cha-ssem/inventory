@@ -73,7 +73,7 @@ test('두 기기가 같은 로봇의 누수를 동시에 감지해도, 동기화
   // 동기화 전에 두 기기가 각자 감지 → 각자 요청을 만든다
   for (const page of [a, b]) {
     await page.goto('/#/monitor')
-    const card = page.locator('[data-robot-id="RV-02"]')
+    const card = page.locator('[data-machine-id="RV-02"]')
     await card.getByLabel('넣을 이상').selectOption('leak')
     await card.getByRole('button', { name: '이상 넣기' }).click()
     await expect(page.getByTestId('alert-feed')).toContainText('누수 감지 (V1 영상 2호기)')

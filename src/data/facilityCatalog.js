@@ -12,19 +12,19 @@ export const SAMPLE_SITES = [
 ]
 
 // siteId가 null이면 본사에서 정비 중
-export const SAMPLE_ROBOTS = [
-  { robotId: 'RV-01', model: 'V1', name: 'V1 영상 1호기', serial: 'V1-2501', siteId: 'ST-01' },
-  { robotId: 'RV-02', model: 'V1', name: 'V1 영상 2호기', serial: 'V1-2502', siteId: 'ST-07' },
-  { robotId: 'RV-03', model: 'V2', name: 'V2 소나 1호기', serial: 'V2-2501', siteId: 'ST-03' },
-  { robotId: 'RV-04', model: 'V3', name: 'V3 청소 1호기', serial: 'V3-2501', siteId: 'ST-05' },
-  { robotId: 'RV-05', model: 'V3', name: 'V3 청소 2호기', serial: 'V3-2502', siteId: 'ST-06' },
-  { robotId: 'RV-06', model: 'V4', name: 'V4 로봇팔 1호기', serial: 'V4-2501', siteId: null },
+export const SAMPLE_MACHINES = [
+  { machineId: 'RV-01', model: 'V1', name: 'V1 영상 1호기', serial: 'V1-2501', siteId: 'ST-01' },
+  { machineId: 'RV-02', model: 'V1', name: 'V1 영상 2호기', serial: 'V1-2502', siteId: 'ST-07' },
+  { machineId: 'RV-03', model: 'V2', name: 'V2 소나 1호기', serial: 'V2-2501', siteId: 'ST-03' },
+  { machineId: 'RV-04', model: 'V3', name: 'V3 청소 1호기', serial: 'V3-2501', siteId: 'ST-05' },
+  { machineId: 'RV-05', model: 'V3', name: 'V3 청소 2호기', serial: 'V3-2502', siteId: 'ST-06' },
+  { machineId: 'RV-06', model: 'V4', name: 'V4 로봇팔 1호기', serial: 'V4-2501', siteId: null },
 ]
 
 // 기존 입출고 데이터에 더하는 로봇 부품 (YP-RV: 모듈, YP-SP: 소모품). 화면에서 이 접두어로 로봇 부품을 구별한다.
-export const ROBOT_PART_PREFIX = 'YP-'
+export const MACHINE_PART_PREFIX = 'YP-'
 
-export const ROBOT_PARTS = [
+export const MACHINE_PARTS = [
   { partNo: 'YP-RV-001', name: '추진기 모듈', spec: '수평 4기통용', unit: 'EA', safetyStock: 4, location: 'Y-01-01' },
   { partNo: 'YP-RV-002', name: 'LED 조명 모듈', spec: '3000lm 방수', unit: 'EA', safetyStock: 4, location: 'Y-01-02' },
   { partNo: 'YP-RV-003', name: '전방 카메라 모듈', spec: 'FHD 저조도', unit: 'EA', safetyStock: 2, location: 'Y-01-03' },

@@ -1,16 +1,16 @@
 /* 센서 모니터링 (확장 기능) */
-.robot-grid {
+.machine-grid {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
   gap: 1rem;
   margin-bottom: 1rem;
 }
 
-.robot-grid > .panel {
+.machine-grid > .panel {
   margin: 0;
 }
 
-.robot-head {
+.machine-head {
   display: flex;
   justify-content: space-between;
   align-items: flex-start;
@@ -18,31 +18,31 @@
   margin-bottom: 0.75rem;
 }
 
-.robot-head h2 {
+.machine-head h2 {
   font-size: 1.1rem;
 }
 
-.robot-head p {
+.machine-head p {
   margin: 0.15rem 0 0;
   font-size: 0.88rem;
 }
 
-.robot-state {
+.machine-state {
   white-space: nowrap;
   flex-shrink: 0;
 }
 
-.robot-state[data-state='ok'] {
+.machine-state[data-state='ok'] {
   background: var(--in-soft);
   color: var(--in);
 }
 
-.robot-state[data-state='warn'] {
+.machine-state[data-state='warn'] {
   background: var(--warning-soft);
   color: var(--warning);
 }
 
-.robot-state[data-state='alert'] {
+.machine-state[data-state='alert'] {
   background: var(--danger);
   color: #fff;
 }
@@ -146,7 +146,7 @@
 }
 
 @media (max-width: 720px) {
-  .robot-grid {
+  .machine-grid {
     grid-template-columns: 1fr;
   }
 

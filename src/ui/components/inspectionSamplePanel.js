@@ -1,11 +1,11 @@
-import { generateRobotStock } from '../../data/inspectionSample.js'
+import { generateMachineStock } from '../../data/inspectionSample.js'
 import { formatNumber, html, qs, setHtml } from '../dom.js'
 import { confirmDialog, notifyResult } from '../feedback.js'
 import { sectionTag } from '../inspectionFormat.js'
 
-const summary = ({ sites, robots, events }) => {
+const summary = ({ sites, machines, events }) => {
   const requests = new Set(events.map((e) => e.requestId)).size
-  return `현장 ${formatNumber(sites.length)}곳 · 로봇 ${formatNumber(robots.length)}대 · 점검 요청 ${formatNumber(requests)}건`
+  return `현장 ${formatNumber(sites.length)}곳 · 로봇 ${formatNumber(machines.length)}대 · 점검 요청 ${formatNumber(requests)}건`
 }
 
 // 설정 화면의 "수중 점검 로봇 현장점검 샘플" 칸. 입출고 데이터는 바꾸지 않고 로봇 부품만 더한다.
@@ -40,7 +40,7 @@ export const mountInspectionSamplePanel = (slot, { store, inspection, connected 
     if (!(await confirmReplace('현장점검 샘플 불러오기', '불러오기'))) return
     const now = new Date().toISOString()
     const loaded = inspection.loadSample()
-    const added = store.addCatalog(generateRobotStock({ now }))
+    const added = store.addCatalog(generateMachineStock({ now }))
     const warning = loaded.warning || added.warning
     notifyResult({ ok: true, warning }, `현장점검 샘플을 불러왔습니다. 로봇 부품 ${added.added}종을 더했습니다.`)
   }

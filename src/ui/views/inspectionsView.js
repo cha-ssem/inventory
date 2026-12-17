@@ -23,7 +23,7 @@ const stats = (requests) => {
 
 const nameOf = (list, key, id) => list.find((item) => item[key] === id)?.name ?? id
 
-const requestTable = (requests, { sites, robots }) => {
+const requestTable = (requests, { sites, machines }) => {
   if (requests.length === 0) return html`<div class="empty">조건에 맞는 점검 요청이 없습니다.</div>`
   return html`<div class="table-wrap">
     <table class="inspection-table table-cards">
@@ -36,7 +36,7 @@ const requestTable = (requests, { sites, robots }) => {
             <td data-label="우선">${priorityBadge(r.priority)}</td>
             <td class="card-title" data-label="점검 제목"><a href="#/inspection?id=${encodeURIComponent(r.requestId)}">${r.title}</a>${r.recurCount > 0 ? html` <span class="muted">(재발생 ${r.recurCount}회)</span>` : ''}</td>
             <td data-label="현장">${nameOf(sites, 'siteId', r.siteId)}</td>
-            <td data-label="로봇">${nameOf(robots, 'robotId', r.robotId)}</td>
+            <td data-label="로봇">${nameOf(machines, 'machineId', r.machineId)}</td>
             <td data-label="상태">${statusBadge(r.status)}</td>
             <td data-label="담당">${r.assignee || '-'}</td>
             <td class="nowrap" data-label="요청 일시">${formatDateTime(r.requestedAt)}</td>

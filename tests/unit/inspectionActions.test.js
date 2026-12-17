@@ -2,7 +2,7 @@ import { describe, it, expect, vi } from 'vitest'
 import { completeInspection, pendingReverts, raiseAlerts, revertSkippedCompletion } from '../../src/data/inspectionActions.js'
 import { createInspectionStore } from '../../src/data/inspectionStore.js'
 import { createStore } from '../../src/data/store.js'
-import { generateRobotStock } from '../../src/data/inspectionSample.js'
+import { generateMachineStock } from '../../src/data/inspectionSample.js'
 
 const NOW = '2026-10-19T09:00:00.000Z'
 
@@ -17,7 +17,7 @@ const setup = () => {
   const store = createStore({ storage: memoryStorage(), now: () => NOW, makeId })
   const inspection = createInspectionStore({ storage: memoryStorage(), now: () => NOW, makeId })
   inspection.loadSample()
-  store.addCatalog(generateRobotStock({ now: NOW }))
+  store.addCatalog(generateMachineStock({ now: NOW }))
   // 샘플의 YP-R-010은 점검 중이다
   return { store, inspection, requestId: 'YP-R-010' }
 }
@@ -71,8 +71,8 @@ describe('completeInspection', () => {
 
 describe('raiseAlerts', () => {
   const leakRule = { id: 'leak', metric: 'leak', kind: 'BOOL', threshold: 1, windowN: 1, priority: 'HIGH', title: '누수 감지', cooldownMin: 10 }
-  const robot = { robotId: 'RV-02', model: 'V1', siteId: 'ST-07', name: 'V1 영상 2호기' }
-  const violation = { robot, rule: leakRule, reading: { metric: 'leak', value: 1 } }
+  const machine = { machineId: 'RV-02', model: 'V1', siteId: 'ST-07', name: 'V1 영상 2호기' }
+  const violation = { machine, rule: leakRule, reading: { metric: 'leak', value: 1 } }
 
   it('위반을 센서 점검 요청으로 기록하고, 대기 시간이 지나 다시 생기면 재발생으로 남긴다', () => {
     let clock = NOW
@@ -137,13 +137,13 @@ describe('완료 충돌·원자성', () => {
 
 describe('raiseAlerts 리뷰 반영', () => {
   const leakRule = { id: 'leak', metric: 'leak', kind: 'BOOL', threshold: 1, windowN: 1, priority: 'HIGH', title: '누수 감지', cooldownMin: 10 }
-  const violationFor = (robot) => ({ robot, rule: leakRule, reading: { metric: 'leak', value: 1 } })
+  const violationFor = (machine) => ({ machine, rule: leakRule, reading: { metric: 'leak', value: 1 } })
 
   it('저장소 시계로 대기 시간을 판단해서, 여러 번 불러도 대기 시간 안에는 재발생을 남기지 않는다', () => {
     const { inspection } = setup()
-    const robot = inspection.getState().robots.find((r) => r.robotId === 'RV-02')
-    raiseAlerts(inspection, [violationFor(robot)])
-    for (let i = 0; i < 5; i += 1) expect(raiseAlerts(inspection, [violationFor(robot)]).recurred).toBe(0)
+    const machine = inspection.getState().machines.find((r) => r.machineId === 'RV-02')
+    raiseAlerts(inspection, [violationFor(machine)])
+    for (let i = 0; i < 5; i += 1) expect(raiseAlerts(inspection, [violationFor(machine)]).recurred).toBe(0)
   })
 
   it('같은 저장소를 쓰는 다른 탭이 방금 만든 요청을 보고 중복을 만들지 않는다', () => {
@@ -153,10 +153,10 @@ describe('raiseAlerts 리뷰 반영', () => {
     const tabA = createInspectionStore({ storage: shared, now: () => NOW, makeId: () => `a-${++n}` })
     tabA.loadSample()
     const tabB = createInspectionStore({ storage: shared, now: () => NOW, makeId: () => `b-${++n}` })
-    const robot = tabA.getState().robots.find((r) => r.robotId === 'RV-02')
-    raiseAlerts(tabA, [violationFor(robot)])
-    expect(raiseAlerts(tabB, [violationFor(robot)]).created).toHaveLength(0)
-    expect(tabB.listRequests({ status: 'open' }).filter((r) => r.ruleId === 'leak' && r.robotId === 'RV-02')).toHaveLength(1)
+    const machine = tabA.getState().machines.find((r) => r.machineId === 'RV-02')
+    raiseAlerts(tabA, [violationFor(machine)])
+    expect(raiseAlerts(tabB, [violationFor(machine)]).created).toHaveLength(0)
+    expect(tabB.listRequests({ status: 'open' }).filter((r) => r.ruleId === 'leak' && r.machineId === 'RV-02')).toHaveLength(1)
   })
 
   it('저장 경고를 돌려준다 (화면이 자동 생성을 끄도록)', () => {
@@ -166,15 +166,15 @@ describe('raiseAlerts 리뷰 반영', () => {
     const inspection = createInspectionStore({ storage, now: () => NOW, makeId: (() => { let n = 0; return () => `x-${++n}` })() })
     inspection.loadSample()
     fail = true
-    const robot = inspection.getState().robots.find((r) => r.robotId === 'RV-02')
-    expect(raiseAlerts(inspection, [violationFor(robot)]).warnings[0]).toMatch(/저장하지 못했습니다/)
+    const machine = inspection.getState().machines.find((r) => r.machineId === 'RV-02')
+    expect(raiseAlerts(inspection, [violationFor(machine)]).warnings[0]).toMatch(/저장하지 못했습니다/)
   })
 
   it('지금 로봇 정보로 판단한다: 본사로 돌아왔거나 사용 중지된 현장이면 만들지 않고 이유를 돌려준다', () => {
     const { inspection } = setup()
-    const robot = inspection.getState().robots.find((r) => r.robotId === 'RV-02')
-    inspection.applyRemote((s) => ({ ...s, robots: s.robots.map((r) => (r.robotId === 'RV-02' ? { ...r, siteId: null } : r)) }))
-    const result = raiseAlerts(inspection, [violationFor(robot)])
+    const machine = inspection.getState().machines.find((r) => r.machineId === 'RV-02')
+    inspection.applyRemote((s) => ({ ...s, machines: s.machines.map((r) => (r.machineId === 'RV-02' ? { ...r, siteId: null } : r)) }))
+    const result = raiseAlerts(inspection, [violationFor(machine)])
     expect(result.created).toHaveLength(0)
     expect(result.failed).toEqual([{ key: 'RV-02|leak', error: expect.stringMatching(/현장/) }])
   })
@@ -200,7 +200,7 @@ describe('addRequest 중복 자동 요청 거부', () => {
     const tabA = createInspectionStore({ storage: shared, now: () => NOW, makeId: () => `a-${++n}` })
     tabA.loadSample()
     const tabB = createInspectionStore({ storage: shared, now: () => NOW, makeId: () => `b-${++n}` })
-    const input = { siteId: 'ST-07', robotId: 'RV-02', source: 'SENSOR', ruleId: 'leak', priority: 'HIGH', title: '누수', reading: { metric: 'leak', value: 1 } }
+    const input = { siteId: 'ST-07', machineId: 'RV-02', source: 'SENSOR', ruleId: 'leak', priority: 'HIGH', title: '누수', reading: { metric: 'leak', value: 1 } }
     expect(tabA.addRequest(input).ok).toBe(true)
     expect(tabB.addRequest(input)).toMatchObject({ ok: false, code: 'DUPLICATE_ALERT' })
     expect(tabB.addRequest({ ...input, source: 'MANUAL', ruleId: undefined }).ok).toBe(true)

@@ -3,16 +3,16 @@
 /* ── 확장 기능 구별 ──
    청록색을 확장 기능 전용 강조색으로 쓴다. 확장 화면에서는 버튼·링크 등 기본 강조색(--primary)도 청록색으로 바뀐다. */
 :root {
-  --yp: #0e7c86;
-  --yp-strong: #0a5f67;
-  --yp-soft: #e0f3f4;
-  --yp-nav: #7fd8de;
+  --fac: #0e7c86;
+  --fac-strong: #0a5f67;
+  --fac-soft: #e0f3f4;
+  --fac-nav: #7fd8de;
 }
 
-body[data-section='youngpoong'] {
-  --primary: var(--yp);
-  --primary-strong: var(--yp-strong);
-  --primary-soft: var(--yp-soft);
+body[data-section='facility'] {
+  --primary: var(--fac);
+  --primary-strong: var(--fac-strong);
+  --primary-soft: var(--fac-soft);
 }
 
 /* 주 메뉴: 조금 띄운 뒤 청록색 탭 묶음 */
@@ -20,17 +20,17 @@ body[data-section='youngpoong'] {
   margin-left: 0.75rem;
 }
 
-.app-nav a.nav-yp {
-  color: var(--yp-nav);
+.app-nav a.nav-fac {
+  color: var(--fac-nav);
 }
 
-.app-nav a.nav-yp:hover {
+.app-nav a.nav-fac:hover {
   color: #fff;
 }
 
-.app-nav a.nav-yp.active {
+.app-nav a.nav-fac.active {
   color: #fff;
-  border-bottom-color: var(--yp-nav);
+  border-bottom-color: var(--fac-nav);
   background: rgb(14 124 134 / 35%);
 }
 
@@ -41,10 +41,10 @@ body[data-section='youngpoong'] {
   gap: 0.6rem;
   margin: 0 0 1rem;
   padding: 0.55rem 0.9rem;
-  border-left: 4px solid var(--yp);
+  border-left: 4px solid var(--fac);
   border-radius: 6px;
-  background: var(--yp-soft);
-  color: var(--yp-strong);
+  background: var(--fac-soft);
+  color: var(--fac-strong);
   font-weight: 600;
   font-size: 0.92rem;
 }
@@ -53,7 +53,7 @@ body[data-section='youngpoong'] {
   display: inline-block;
   padding: 0.1rem 0.55rem;
   border-radius: 999px;
-  background: var(--yp);
+  background: var(--fac);
   color: #fff;
   font-size: 0.78rem;
   font-weight: 700;
@@ -68,9 +68,9 @@ body[data-section='youngpoong'] {
 }
 
 /* 설정 화면의 현장점검 샘플 칸 */
-.yp-panel {
-  border-color: var(--yp);
-  border-left: 4px solid var(--yp);
+.fac-panel {
+  border-color: var(--fac);
+  border-left: 4px solid var(--fac);
 }
 
 /* 상태 배지 */

@@ -68,7 +68,7 @@ function sanitizeCompletedItem(c) {
   var parts = Array.isArray(item.usedParts) ? item.usedParts.slice(0, REPORT_LIMITS.maxParts) : []
   return {
     siteName: clipText(item.siteName, REPORT_LIMITS.maxText),
-    robotName: clipText(item.robotName, REPORT_LIMITS.maxText),
+    machineName: clipText(item.machineName, REPORT_LIMITS.maxText),
     title: clipText(item.title, REPORT_LIMITS.maxText),
     result: clipText(item.result, 10),
     findings: clipText(item.findings, REPORT_LIMITS.maxNote),

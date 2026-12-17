@@ -6,7 +6,7 @@ import { formatNumber, html, setHtml } from '../dom.js'
 import { notifyResult, toast } from '../feedback.js'
 import { openCompleteForm } from '../components/completeForm.js'
 import { openAssignForm, openCancelForm, openStartForm } from '../components/inspectionForms.js'
-import { priorityBadge, resultBadge, robotLabel, sectionBanner, siteLabel, sourceLabel, statusBadge } from '../inspectionFormat.js'
+import { priorityBadge, resultBadge, machineLabel, sectionBanner, siteLabel, sourceLabel, statusBadge } from '../inspectionFormat.js'
 
 const ACTION_BUTTONS = {
   ASSIGN: { label: '담당자 배정', kind: 'btn-primary' },
@@ -67,7 +67,7 @@ const historyView = (request) => html`<section class="panel">
   </ol>
 </section>`
 
-const detailView = (request, { sites, robots }, store) => html`${sectionBanner()}<div class="page-head">
+const detailView = (request, { sites, machines }, store) => html`${sectionBanner()}<div class="page-head">
     <h1>${request.title}</h1>
     <div class="actions">
       ${availableActions(request.status).map((type) => html`<button type="button" class="btn ${ACTION_BUTTONS[type].kind}" data-flow="${type}">${ACTION_BUTTONS[type].label}</button>`)}
@@ -78,7 +78,7 @@ const detailView = (request, { sites, robots }, store) => html`${sectionBanner()
     <div class="panel-head"><h2>요청 정보</h2>${statusBadge(request.status)}</div>
     <dl class="detail-list">
       <dt>현장</dt><dd>${siteLabel(sites, request.siteId)}</dd>
-      <dt>로봇</dt><dd>${robotLabel(robots, request.robotId)}</dd>
+      <dt>로봇</dt><dd>${machineLabel(machines, request.machineId)}</dd>
       <dt>우선순위</dt><dd>${priorityBadge(request.priority)}</dd>
       <dt>출처</dt><dd>${sourceLabel(request.source)}${readingText(request.lastReading)}${request.recurCount > 0 ? ` · 재발생 ${request.recurCount}회` : ''}</dd>
       <dt>담당</dt><dd>${request.assignee || '-'}${request.dueDate ? ` (예정 ${request.dueDate})` : ''}</dd>
@@ -116,8 +116,8 @@ export const renderInspectionDetail = (container, { store, inspection, query }) 
     const type = event.target.closest('[data-flow]')?.dataset.flow
     const request = inspection.getRequest(requestId)
     if (!type || !request) return
-    const robot = inspection.getState().robots.find((r) => r.robotId === request.robotId)
-    openFlow(type, { store, inspection, request, robot })
+    const machine = inspection.getState().machines.find((r) => r.machineId === request.machineId)
+    openFlow(type, { store, inspection, request, machine })
   })
   draw()
   const unsubscribeInspection = inspection.subscribe(draw)

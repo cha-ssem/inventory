@@ -47,7 +47,7 @@ const routes = {
 const NAV_PARENT = { '/labels': '/parts', '/inbound-ocr': '/inbound', '/inspection': '/inspections', '/report': '/reports' }
 
 // 확장 화면(현장점검·모니터링): 강조 색을 바꿔 기존 입출고 화면과 구별한다 (styles/inspection.css)
-const YOUNGPOONG_ROUTES = new Set(['/inspections', '/inspection', '/monitor', '/reports', '/report'])
+const FACILITY_ROUTES = new Set(['/inspections', '/inspection', '/monitor', '/reports', '/report'])
 
 const parseHash = () => {
   const [path, search = ''] = (window.location.hash.slice(1) || '/').split('?')
@@ -109,7 +109,7 @@ const start = () => {
     const view = document.createElement('div')
     app.replaceChildren(view)
     highlightNav(path)
-    document.body.dataset.section = YOUNGPOONG_ROUTES.has(path) ? 'youngpoong' : 'inventory'
+    document.body.dataset.section = FACILITY_ROUTES.has(path) ? 'facility' : 'inventory'
     try {
       cleanup = routes[path](view, { store, inspection, reports, sync, query, navigate }) || null
     } catch (error) {

@@ -1,4 +1,4 @@
-import { EVENT_TYPES, INSPECTION_LIMITS, ROBOT_ID_PATTERN, ROBOT_MODELS, SECTORS, SITE_ID_PATTERN } from './constants.js'
+import { EVENT_TYPES, INSPECTION_LIMITS, MACHINE_ID_PATTERN, MACHINE_MODELS, SECTORS, SITE_ID_PATTERN } from './constants.js'
 
 // 저장소·동기화로 들어온 값의 형식 확인 (사용자 입력 검사는 flow.js에서 한다)
 const isNonEmptyString = (v) => typeof v === 'string' && v.length > 0
@@ -19,11 +19,11 @@ export const isValidSite = (s) =>
   isOptionalBoolean(s.active) &&
   isDateString(s.updatedAt)
 
-export const isValidRobot = (r) =>
+export const isValidMachine = (r) =>
   Boolean(r) &&
-  typeof r.robotId === 'string' &&
-  ROBOT_ID_PATTERN.test(r.robotId) &&
-  Boolean(ROBOT_MODELS[r.model]) &&
+  typeof r.machineId === 'string' &&
+  MACHINE_ID_PATTERN.test(r.machineId) &&
+  Boolean(MACHINE_MODELS[r.model]) &&
   isShortName(r.name) &&
   isOptionalString(r.serial) &&
   (r.siteId === null || (typeof r.siteId === 'string' && SITE_ID_PATTERN.test(r.siteId))) &&
@@ -34,7 +34,7 @@ const isUsedPart = (u) => Boolean(u) && isNonEmptyString(u.partNo) && Number.isI
 
 // 종류별로 화면이 쓰는 항목이 있는지 본다 (apps-script/InspectionLogic.gs의 PAYLOAD_CHECKS와 같은 규칙)
 const PAYLOAD_CHECKS = {
-  [EVENT_TYPES.REQUEST]: (p) => isNonEmptyString(p.siteId) && isNonEmptyString(p.robotId) && isNonEmptyString(p.title),
+  [EVENT_TYPES.REQUEST]: (p) => isNonEmptyString(p.siteId) && isNonEmptyString(p.machineId) && isNonEmptyString(p.title),
   [EVENT_TYPES.ASSIGN]: (p) => typeof p.assignee === 'string',
   [EVENT_TYPES.START]: () => true,
   [EVENT_TYPES.COMPLETE]: (p) => typeof p.result === 'string' && Array.isArray(p.usedParts) && p.usedParts.every(isUsedPart),
@@ -56,13 +56,13 @@ export const isValidEvent = (e) =>
 export const isValidInspectionState = (data) =>
   Boolean(data) &&
   Array.isArray(data.sites) &&
-  Array.isArray(data.robots) &&
+  Array.isArray(data.machines) &&
   Array.isArray(data.events) &&
   data.sites.every(isValidSite) &&
-  data.robots.every(isValidRobot) &&
+  data.machines.every(isValidMachine) &&
   data.events.every(isValidEvent) &&
   hasUnique(data.sites, 'siteId') &&
-  hasUnique(data.robots, 'robotId') &&
+  hasUnique(data.machines, 'machineId') &&
   hasUnique(data.events, 'id')
 
 const keepLatest = (list, key) => {
@@ -81,10 +81,10 @@ const keepFirst = (list, key) => {
 
 // 저장된 값을 불러올 때: 형식이 틀린 항목과 중복 ID만 빼고 나머지는 살린다 (항목 하나 때문에 전체가 사라지지 않도록)
 export const normalizeInspectionState = (data) => {
-  if (!data || !Array.isArray(data.sites) || !Array.isArray(data.robots) || !Array.isArray(data.events)) return data
+  if (!data || !Array.isArray(data.sites) || !Array.isArray(data.machines) || !Array.isArray(data.events)) return data
   return {
     sites: keepLatest(data.sites.filter(isValidSite), 'siteId'),
-    robots: keepLatest(data.robots.filter(isValidRobot), 'robotId'),
+    machines: keepLatest(data.machines.filter(isValidMachine), 'machineId'),
     events: keepFirst(data.events.filter(isValidEvent), 'id'),
   }
 }
