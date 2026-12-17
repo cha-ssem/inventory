@@ -8,7 +8,6 @@ import { toast } from '../feedback.js'
 import { machineCard, updateMachineCard } from '../components/monitorCards.js'
 import { mountLogUpload } from '../components/logUpload.js'
 import { priorityBadge, sectionBanner } from '../inspectionFormat.js'
-import { facilityTabs } from '../components/facilityTabs.js'
 
 const TICK_MS = 1000
 const FEED_LIMIT = 8
@@ -44,7 +43,7 @@ const emptyView = (filterSite) =>
 const logScopeNote = (filterSite) =>
   filterSite ? html`<p class="muted" data-testid="log-scope-note">아래 로그 파일 분석은 걸러 보기와 상관없이 파일에 있는 모든 현장 설비에 적용됩니다.</p>` : ''
 
-const layout = (deployed, siteOf, autoRequest, { requested, filterSite }) => html`${sectionBanner()}${facilityTabs('/monitor')}<div class="page-head">
+const layout = (deployed, siteOf, autoRequest, { requested, filterSite }) => html`${sectionBanner()}<div class="page-head">
     <h1>센서 모니터링</h1>
     <div class="actions">
       <label class="check"><input type="checkbox" data-auto ${autoRequest ? 'checked' : ''} /> 기준을 넘으면 점검 요청 자동 생성</label>

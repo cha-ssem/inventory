@@ -3,7 +3,6 @@ import { FACILITY_LEVELS, buildFacilityOverview, unplacedMachines } from '../../
 import { MACHINE_MODELS, SECTORS } from '../../domain/inspection/constants.js'
 import { formatNumber, html, qs, setHtml } from '../dom.js'
 import { option, resultBadge, sectionBanner } from '../inspectionFormat.js'
-import { facilityTabs } from '../components/facilityTabs.js'
 
 // 시설(현장)별 통합 현황: 시설 하나를 카드 한 장으로, 문제가 있는 시설이 위로 온다
 const MACHINE_STATE = {
@@ -99,7 +98,7 @@ export const renderFacilities = (container, { inspection, store, query }) => {
   let scrolled = false
   setHtml(
     container,
-    html`${sectionBanner()}${facilityTabs('/facilities')}<div class="page-head"><h1>시설 현황</h1></div>
+    html`${sectionBanner()}<div class="page-head"><h1>시설 현황</h1></div>
       <form class="filters fac-filters" onsubmit="return false">
         <div class="field">
           <label for="fac-sector">분야</label>

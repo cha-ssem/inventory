@@ -37,17 +37,14 @@ test.describe('시설 현황', () => {
     await expect(page.locator('.inspection-table tbody tr')).toHaveCount(2)
   })
 
-  test('모니터링은 시설 현황 안의 탭: 메뉴에는 없고, 모니터링 화면에서도 시설 현황 메뉴가 켜진다', async ({ page }) => {
+  test('모니터링은 별도 메뉴: 메뉴에서 바로 가고, 시설 현황 탭은 없다', async ({ page }) => {
     await loadInspectionSample(page)
     await page.goto('/#/facilities')
-    await expect(page.locator('.app-nav').getByRole('link', { name: '모니터링' })).toHaveCount(0)
-    const tabs = page.getByRole('navigation', { name: '시설 화면' })
-    await expect(tabs.getByRole('link', { name: '현황' })).toHaveAttribute('aria-current', 'page')
-    await tabs.getByRole('link', { name: '센서 모니터링' }).click()
+    await expect(page.getByRole('navigation', { name: '시설 화면' })).toHaveCount(0)
+    await page.locator('.app-nav').getByRole('link', { name: '모니터링' }).click()
     await expect(page).toHaveURL(/#\/monitor$/)
     await expect(page.getByRole('heading', { level: 1 })).toHaveText('센서 모니터링')
-    await expect(tabs.getByRole('link', { name: '센서 모니터링' })).toHaveAttribute('aria-current', 'page')
-    await expect(page.locator('.app-nav a.active')).toHaveText('시설 현황')
+    await expect(page.locator('.app-nav a.active')).toHaveText('모니터링')
   })
 
   test('시설 카드의 [모니터링]은 그 시설 설비만 보여 주고, 설비 카드의 현장 이름으로 시설 현황에 돌아간다', async ({ page }) => {
