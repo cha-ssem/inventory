@@ -325,29 +325,21 @@ ul.plain {
   font-size: 0.8rem;
   margin: 0.75rem 0 0;
 }
-.frequent-table td.wrap {
-  white-space: normal;
-  word-break: keep-all;
-  overflow-wrap: break-word;
+.machine-label {
+  display: flex;
+  flex-direction: column;
+  line-height: 1.25;
+  min-width: 0;
 }
-.frequent-table td .muted {
+.machine-label b {
+  white-space: nowrap;
+}
+.machine-label .muted {
   font-size: 0.8rem;
-  font-weight: 400;
-}
-.frequent-table .nowrap {
+  overflow: hidden;
+  text-overflow: ellipsis;
   white-space: nowrap;
 }
-/* 좁은 휴대폰: 설비 이름도 줄바꿈하고 칸 여백을 줄여 표가 칸 안에 들어가게 */
-@media (max-width: 480px) {
-  .frequent-table .nowrap {
-    white-space: normal;
-  }
-  .frequent-table th,
-  .frequent-table td {
-    padding-left: 0.35rem;
-    padding-right: 0.35rem;
-  }
-}
-.frequent-table .when {
-  white-space: nowrap;
+.fault-bar.machine-bar {
+  background: var(--primary);
 }
