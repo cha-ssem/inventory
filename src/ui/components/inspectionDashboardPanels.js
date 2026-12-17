@@ -35,7 +35,7 @@ const faultPanel = ({ rows, manualCount }, selectedRuleId) => html`<section clas
   ${rows.length === 0
     ? html`<div class="empty">최근 ${FAULT_DAYS}일 동안 센서·로그 분석이 감지한 이상이 없습니다.</div>`
     : html`<ul class="fault-list">${rows.map((row) => faultBar(row, rows[0].count, row.ruleId === selectedRuleId))}</ul>
-      <div class="legend"><span><i class="lg-fault"></i>요청</span><span><i class="lg-fault recur"></i>재발생(같은 이상이 다시 감지됨)</span></div>`}
+      <div class="legend"><span><i class="lg-fault"></i>요청</span><span><i class="lg-fault recur"></i>재발생(같은 이상이 다시 감지됨)</span><span class="lg-open-badge"><span class="badge badge-low">열린 N</span> 아직 완료·취소되지 않은 요청 N건</span></div>`}
   <p class="muted note">줄을 누르면 아래 목록에 그 이상의 요청만 보입니다. 횟수 = 센서·로그 분석이 만든 점검 요청(취소 제외) + 재발생.${manualCount > 0 ? ` 직접 등록한 요청 ${formatNumber(manualCount)}건은 이상 종류가 없어 빼고 셉니다.` : ''}</p>
 </section>`
 

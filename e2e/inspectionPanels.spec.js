@@ -30,6 +30,7 @@ test.describe('현장점검 대시보드 아래 두 칸', () => {
     await expect(dryer.locator('.fault-bar.recur')).toHaveCount(1)
     await expect(dryer.locator('.fault-machines')).toHaveText('건조기 1호기 ×4')
     await expect(panel.locator('[data-rule-id="vibration-high"] .fault-bar.recur')).toHaveCount(0)
+    await expect(panel.locator('.legend')).toContainText('아직 완료·취소되지 않은 요청')
 
     const motor = panel.locator('[data-rule-id="motor-overcurrent"]')
     await motor.click()
