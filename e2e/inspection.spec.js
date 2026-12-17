@@ -153,3 +153,16 @@ test('페이지 제목과 대시보드 메뉴 이름', async ({ page }) => {
   await page.getByRole('link', { name: '현장점검 대시보드' }).click()
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('현장점검 대시보드')
 })
+
+for (const width of [1280, 1024, 800]) {
+  test(`${width}px: 현장점검 대시보드 목록에 가로 스크롤막대가 생기지 않는다`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 900 })
+    await loadInspectionSample(page)
+    await page.goto('/#/inspections')
+    await page.getByLabel('상태').selectOption('all')
+    const wrap = page.locator('.table-wrap:has(.inspection-table)')
+    await expect(wrap.locator('tbody tr')).toHaveCount(11)
+    const [scrollW, clientW] = await wrap.evaluate((el) => [el.scrollWidth, el.clientWidth])
+    expect(scrollW).toBeLessThanOrEqual(clientW)
+  })
+}

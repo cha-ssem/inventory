@@ -129,6 +129,20 @@ body[data-section='facility'] {
   background: var(--surface-2);
 }
 
+/* 가로 스크롤막대가 생기지 않게: 긴 글(제목·현장·설비)과 요청 일시(날짜/시각 두 줄)는 칸 안에서 줄바꿈하고,
+   배지·담당·출처처럼 짧은 칸은 한 줄로 둔다 (공통 표 스타일은 모든 칸이 한 줄) */
+.inspection-table th,
+.inspection-table td {
+  white-space: normal;
+  word-break: keep-all;
+  overflow-wrap: anywhere;
+}
+
+.inspection-table th,
+.inspection-table td:first-child,
+.inspection-table td[data-label='상태'],
+.inspection-table td[data-label='담당'],
+.inspection-table td[data-label='출처'],
 .inspection-table .nowrap {
   white-space: nowrap;
 }
