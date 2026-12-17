@@ -148,3 +148,43 @@
     grid-template-columns: 1fr;
   }
 }
+
+/* 시설 현황 | 센서 모니터링 탭 (주 메뉴 「시설 현황」 아래) */
+.sub-tabs {
+  display: flex;
+  gap: 0.25rem;
+  margin: 0 0 1rem;
+  border-bottom: 2px solid var(--border);
+}
+
+.sub-tabs a {
+  padding: 0.5rem 1rem;
+  margin-bottom: -2px;
+  border-bottom: 3px solid transparent;
+  color: var(--text-muted);
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.sub-tabs a:hover {
+  color: var(--text);
+}
+
+.sub-tabs a.active {
+  color: var(--primary);
+  border-bottom-color: var(--primary);
+}
+
+/* 한 시설만 보는 중이라는 안내 (모니터링) */
+.filter-note {
+  margin: 0 0 0.75rem;
+  padding: 0.6rem 0.9rem;
+  border-radius: 8px;
+  background: var(--primary-soft);
+}
+
+/* 모니터링에서 현장 이름을 눌러 넘어온 시설 카드 */
+.fac-card.is-focus {
+  outline: 3px solid var(--primary);
+  outline-offset: 2px;
+}

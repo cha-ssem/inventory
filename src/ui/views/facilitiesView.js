@@ -3,6 +3,7 @@ import { FACILITY_LEVELS, buildFacilityOverview, unplacedMachines } from '../../
 import { MACHINE_MODELS, SECTORS } from '../../domain/inspection/constants.js'
 import { formatNumber, html, qs, setHtml } from '../dom.js'
 import { option, resultBadge, sectionBanner } from '../inspectionFormat.js'
+import { facilityTabs } from '../components/facilityTabs.js'
 
 // 시설(현장)별 통합 현황: 시설 하나를 카드 한 장으로, 문제가 있는 시설이 위로 온다
 const MACHINE_STATE = {
@@ -44,7 +45,7 @@ const partLine = ({ kinds, needsCheck }) => {
   return html`부품 출고 요청 ${formatNumber(kinds)}종${needsCheck > 0 ? html` <span class="badge badge-low">재고 확인 ${formatNumber(needsCheck)}종</span>` : ''}`
 }
 
-const card = (c) => html`<article class="fac-card level-${c.level}" data-site-id="${c.siteId}">
+const card = (c, focusId) => html`<article class="fac-card level-${c.level}${c.siteId === focusId ? ' is-focus' : ''}" data-site-id="${c.siteId}" ${c.siteId === focusId ? html`tabindex="-1"` : ''}>
   <header class="fac-card-head">
     <div>
       <h2>${c.name}</h2>
@@ -61,7 +62,7 @@ const card = (c) => html`<article class="fac-card level-${c.level}" data-site-id
   </dl>
   <footer class="fac-actions">
     <a class="btn btn-sm" href="#/inspections?site=${encodeURIComponent(c.siteId)}" aria-label="${c.name} 점검 목록">점검 목록</a>
-    <a class="btn btn-sm" href="#/monitor" aria-label="${c.name} 모니터링">모니터링</a>
+    <a class="btn btn-sm" href="#/monitor?site=${encodeURIComponent(c.siteId)}" aria-label="${c.name} 모니터링">모니터링</a>
   </footer>
 </article>`
 
@@ -92,10 +93,13 @@ const overviewOf = (inspection, store) => {
   return { state, cards }
 }
 
-export const renderFacilities = (container, { inspection, store }) => {
+export const renderFacilities = (container, { inspection, store, query }) => {
+  // 모니터링의 현장 이름에서 넘어오면 그 시설 카드를 강조하고 보이게 한다 (처음 한 번만 스크롤)
+  const focusId = query?.get('site') ?? ''
+  let scrolled = false
   setHtml(
     container,
-    html`${sectionBanner()}<div class="page-head"><h1>시설 현황</h1></div>
+    html`${sectionBanner()}${facilityTabs('/facilities')}<div class="page-head"><h1>시설 현황</h1></div>
       <form class="filters fac-filters" onsubmit="return false">
         <div class="field">
           <label for="fac-sector">분야</label>
@@ -118,9 +122,19 @@ export const renderFacilities = (container, { inspection, store }) => {
     setHtml(
       body,
       html`${summary(cards)}
-        ${shown.length === 0 ? html`<section class="panel"><div class="empty">이 분야의 시설이 없습니다.</div></section>` : html`<div class="fac-grid">${shown.map(card)}</div>`}
+        ${shown.length === 0 ? html`<section class="panel"><div class="empty">이 분야의 시설이 없습니다.</div></section>` : html`<div class="fac-grid">${shown.map((c) => card(c, focusId))}</div>`}
         ${unassigned(state.machines, state.sites)}`,
     )
+    const focused = focusId && !scrolled ? qs(body, '.fac-card.is-focus') : null
+    if (focused) {
+      scrolled = true
+      // 라우터가 화면을 그린 직후 맨 위로 스크롤하므로, 그다음 프레임에 옮기고 키보드·스크린리더 초점도 준다
+      requestAnimationFrame(() => {
+        if (!focused.isConnected) return
+        focused.scrollIntoView({ block: 'center' })
+        focused.focus({ preventScroll: true })
+      })
+    }
   }
 
   form.addEventListener('input', draw)

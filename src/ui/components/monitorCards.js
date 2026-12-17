@@ -27,14 +27,17 @@ const formatValue = (metric, value) => {
   return `${value}${METRICS[metric].unit ? ` ${METRICS[metric].unit}` : ''}`
 }
 
-export const machineCard = (machine, siteName) => {
+// site: 배치된 현장 { siteId, name } (없으면 본사 정비 중). 현장 이름을 누르면 시설 현황의 그 시설 카드로 간다
+const siteLink = (site) => (site ? html`<a href="#/facilities?site=${encodeURIComponent(site.siteId)}">${site.name}</a>` : '본사 정비 중')
+
+export const machineCard = (machine, site) => {
   const metrics = rulesFor(machine.model).map((r) => r.metric)
   const allMetrics = [...new Set(metrics)]
   return html`<article class="machine-card panel" data-machine-id="${machine.machineId}">
     <header class="machine-head">
       <div>
         <h2>${machine.name}</h2>
-        <p class="muted">${MACHINE_MODELS[machine.model]} · ${siteName}</p>
+        <p class="muted">${MACHINE_MODELS[machine.model]} · ${siteLink(site)}</p>
       </div>
       <span class="machine-state badge" data-state="ok">정상</span>
     </header>

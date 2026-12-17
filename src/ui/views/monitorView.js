@@ -8,6 +8,7 @@ import { toast } from '../feedback.js'
 import { machineCard, updateMachineCard } from '../components/monitorCards.js'
 import { mountLogUpload } from '../components/logUpload.js'
 import { priorityBadge, sectionBanner } from '../inspectionFormat.js'
+import { facilityTabs } from '../components/facilityTabs.js'
 
 const TICK_MS = 1000
 const FEED_LIMIT = 8
@@ -28,19 +29,36 @@ const noMachinesView = html`<div class="empty">
   현장에서 가동 중인 설비가 없습니다. <a href="#/settings">설정 → 폐기물 처리 설비 현장점검 샘플</a>에서 샘플을 불러오세요.
 </div>`
 
-const layout = (deployed, siteName, autoRequest) => html`${sectionBanner()}<div class="page-head">
+// 시설 현황 카드에서 넘어오면(?site=) 그 시설의 설비만 본다. 가상 센서도 보이는 설비만 돌린다.
+// requested: URL에 현장이 있었는지, site: 그중 사용 중인 현장 (없거나 사용 중지면 null → 전체 표시)
+const siteFilterNote = (requested, site) => {
+  if (site) return html`<p class="filter-note" data-testid="monitor-site-filter"><strong>${site.name}</strong> 설비만 보고 있습니다. <a href="#/monitor">전체 설비 보기</a></p>`
+  if (requested) return html`<p class="filter-note" data-testid="monitor-site-filter">알 수 없거나 사용 중지된 현장입니다. 전체 설비를 표시합니다.</p>`
+  return ''
+}
+
+const emptyView = (filterSite) =>
+  filterSite ? html`<div class="empty">${filterSite.name}에 가동 중인 설비가 없습니다. <a href="#/monitor">전체 설비 보기</a></div>` : noMachinesView
+
+// 로그 파일은 여러 현장의 설비가 섞여 있을 수 있어, 걸러 보는 중에도 파일의 모든 설비에 적용한다
+const logScopeNote = (filterSite) =>
+  filterSite ? html`<p class="muted" data-testid="log-scope-note">아래 로그 파일 분석은 걸러 보기와 상관없이 파일에 있는 모든 현장 설비에 적용됩니다.</p>` : ''
+
+const layout = (deployed, siteOf, autoRequest, { requested, filterSite }) => html`${sectionBanner()}${facilityTabs('/monitor')}<div class="page-head">
     <h1>센서 모니터링</h1>
     <div class="actions">
       <label class="check"><input type="checkbox" data-auto ${autoRequest ? 'checked' : ''} /> 기준을 넘으면 점검 요청 자동 생성</label>
       <button type="button" class="btn" data-toggle>일시정지</button>
     </div>
   </div>
-  <p class="muted">시연용 가상 센서입니다. 이 화면을 보고 있는 동안 1초마다 새 값이 들어오고, 기준을 연속으로 넘으면 현장점검 탭에 점검 요청이 생깁니다. (다른 탭을 보면 멈춥니다)</p>
+  ${siteFilterNote(requested, filterSite)}
+  <p class="muted">시연용 가상 센서입니다. 이 화면을 보고 있는 동안 1초마다 새 값이 들어오고, 기준을 연속으로 넘으면 현장점검 대시보드에 점검 요청이 생깁니다. (브라우저에서 다른 탭이나 창을 보면 멈춥니다)</p>
   <section class="panel">
     <div class="panel-head"><h2>최근 감지</h2></div>
     <div class="feed-slot" data-testid="alert-feed"></div>
   </section>
-  <div class="machine-grid">${deployed.length === 0 ? noMachinesView : deployed.map((r) => machineCard(r, siteName(r.siteId)))}</div>
+  <div class="machine-grid">${deployed.length === 0 ? emptyView(filterSite) : deployed.map((r) => machineCard(r, siteOf(r.siteId)))}</div>
+  ${logScopeNote(filterSite)}
   <section class="panel log-slot"></section>`
 
 // 위반을 점검 요청으로 기록하고 결과를 "최근 감지"에 보여 준다.
@@ -67,14 +85,17 @@ const createAlertRecorder = ({ inspection, suppressed, onFeed, onStorageWarning 
 
 // 화면 한 벌을 새 요소(view)에 그린다. 다시 그릴 때는 새 요소를 써서 이전 이벤트가 남지 않게 한다.
 // session: 다시 그려도 이어지는 값 { autoRequest, feed, suppressed }와 지금 화면의 피드를 그리는 drawFeed
-const mountMonitor = (view, { inspection }, session) => {
+const mountMonitor = (view, { inspection, query }, session) => {
   const state = inspection.getState()
-  const deployed = deployedMachines(state)
-  const siteName = (siteId) => state.sites.find((s) => s.siteId === siteId)?.name ?? '본사 정비 중'
+  const siteOf = (siteId) => state.sites.find((s) => s.siteId === siteId) ?? null
+  const requested = query?.get('site') ?? ''
+  const found = siteOf(requested)
+  const filterSite = found && found.active !== false ? found : null
+  const deployed = deployedMachines(state).filter((m) => !filterSite || m.siteId === filterSite.siteId)
   let sim = createSimulation(deployed)
   let running = true
 
-  setHtml(view, layout(deployed, siteName, session.autoRequest))
+  setHtml(view, layout(deployed, siteOf, session.autoRequest, { requested, filterSite }))
   const autoBox = qs(view, '[data-auto]')
   session.drawFeed = () => setHtml(qs(view, '.feed-slot'), feedView(session.feed))
   const record = createAlertRecorder({
