@@ -87,7 +87,7 @@ export const renderDashboard = (container, { store }) => {
 
     setHtml(
       container,
-      html`<div class="page-head"><h1>대시보드</h1><span class="muted">${toDateKey(now)} 기준</span></div>
+      html`<div class="page-head"><h1>입출고 대시보드</h1><span class="muted">${toDateKey(now)} 기준</span></div>
         ${parts.length === 0
           ? emptyState()
           : html`<div class="stat-grid">

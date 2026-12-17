@@ -105,7 +105,7 @@ export const renderInspectionDetail = (container, { store, inspection, query }) 
   const draw = () => {
     const request = inspection.getRequest(requestId)
     if (!request) {
-      setHtml(container, html`${sectionBanner()}<div class="page-head"><h1>현장점검</h1></div><section class="panel"><div class="empty">점검 요청을 찾을 수 없습니다. <a href="#/inspections">목록으로</a></div></section>`)
+      setHtml(container, html`${sectionBanner()}<div class="page-head"><h1>현장점검 대시보드</h1></div><section class="panel"><div class="empty">점검 요청을 찾을 수 없습니다. <a href="#/inspections">목록으로</a></div></section>`)
       return
     }
     setHtml(container, detailView(request, inspection.getState(), store))

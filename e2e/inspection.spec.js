@@ -130,7 +130,7 @@ test('확장 메뉴·화면·부품은 기존 입출고와 구별해서 보이�
   await loadInspectionSample(page)
   await expect(page.locator('.app-nav')).not.toContainText('영풍')
   await expect(page.locator('body')).not.toContainText('영풍')
-  await expect(page.locator('.app-nav a.nav-fac')).toHaveText(['현장점검', '모니터링', '보고서'])
+  await expect(page.locator('.app-nav a.nav-fac')).toHaveText(['현장점검 대시보드', '모니터링', '보고서'])
   await expect(page.locator('.fac-panel .section-tag')).toBeVisible()
 
   await page.goto('/#/inspections')
@@ -143,4 +143,13 @@ test('확장 메뉴·화면·부품은 기존 입출고와 구별해서 보이�
   await expect(page.locator('body')).toHaveAttribute('data-section', 'inventory')
   await expect(page.getByTestId('section-banner')).toHaveCount(0)
   await expect(page.locator('tr[data-part-no="RC-EQ-001"] .section-tag')).toHaveText('설비')
+})
+
+test('페이지 제목과 대시보드 메뉴 이름', async ({ page }) => {
+  await page.goto('/#/')
+  await expect(page).toHaveTitle('부품·현장점검 통합관리')
+  await expect(page.locator('.brand-text')).toHaveText('부품·현장점검 통합관리')
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('입출고 대시보드')
+  await page.getByRole('link', { name: '현장점검 대시보드' }).click()
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('현장점검 대시보드')
 })

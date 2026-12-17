@@ -201,3 +201,12 @@ main {
     padding: 1rem 1rem 3rem;
   }
 }
+
+/* 아주 좁은 휴대폰(360px 등)에서도 입출고 메뉴 6개가 한 줄에 들어가게 */
+@media (max-width: 380px) {
+  .app-nav a {
+    padding: 0.6rem 0.3rem;
+    font-size: 0.84rem;
+    letter-spacing: -0.02em;
+  }
+}

@@ -59,7 +59,7 @@ export const renderInspections = (container, { inspection, query, navigate }) =>
   setHtml(
     container,
     html`${sectionBanner()}<div class="page-head">
-        <h1>현장점검</h1>
+        <h1>현장점검 대시보드</h1>
         <div class="actions"><button type="button" class="btn btn-primary" data-action="new">점검 요청 등록</button></div>
       </div>
       <div class="stats-slot"></div>
