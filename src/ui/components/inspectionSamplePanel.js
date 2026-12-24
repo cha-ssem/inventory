@@ -9,7 +9,7 @@ const summary = ({ sites, machines, events }) => {
 }
 
 // 설정 화면의 "폐기물 처리 설비 현장점검 샘플" 칸. 입출고 데이터는 바꾸지 않고 설비 부품만 더한다.
-export const mountInspectionSamplePanel = (slot, { store, inspection, ledger, connected }) => {
+export const mountInspectionSamplePanel = (slot, { store, inspection, ledger, targets, connected }) => {
   setHtml(
     slot,
     html`<div class="panel-head"><h2>폐기물 처리 설비 현장점검 샘플</h2>${sectionTag()}</div>
@@ -51,6 +51,8 @@ export const mountInspectionSamplePanel = (slot, { store, inspection, ledger, co
     const now = new Date().toISOString()
     const loaded = inspection.loadSample()
     const ledgerLoaded = ledger && !connected() ? ledger.loadSample() : {}
+    // 샘플은 같은 시설 번호를 다시 쓰므로, 예전 시설에 정한 공정 현황 목표는 비운다
+    targets?.resetAll()
     const added = store.addCatalog(generateMachineStock({ now }))
     const warning = loaded.warning || ledgerLoaded.warning || added.warning
     notifyResult({ ok: true, warning }, `현장점검 샘플을 불러왔습니다. 설비 부품 ${added.added}종을 더했습니다.`)

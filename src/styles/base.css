@@ -122,6 +122,39 @@ textarea {
   border-bottom: 3px solid transparent;
 }
 
+/* 첫 줄 오른쪽: 설정 링크 + 시트 연결 배지 */
+.header-tools {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  margin-left: auto;
+}
+
+.header-settings {
+  padding: 0.3rem 0.25rem;
+  color: #c9d6ea;
+  font-size: 0.9rem;
+  font-weight: 600;
+  white-space: nowrap;
+  text-decoration: none;
+  border-bottom: 2px solid transparent;
+}
+
+.header-settings {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+}
+
+.header-settings:hover {
+  color: #fff;
+}
+
+.header-settings.active {
+  color: #fff;
+  border-bottom-color: #6fa8ff;
+}
+
 /* 휴대폰에서만 메뉴를 두 줄로 나누는 자리 (입출고 / 확장 메뉴·설정) */
 .nav-break {
   display: none;
@@ -222,6 +255,15 @@ main {
 
 /* 아주 좁은 휴대폰(360px 등)에서도 입출고 메뉴 6개가 한 줄에 들어가게 */
 @media (max-width: 380px) {
+  /* 설정은 톱니 아이콘만 보여 제목과 겹치지 않게 (읽어 주는 이름은 aria-label로 그대로) */
+  .header-settings .settings-text {
+    display: none;
+  }
+
+  .header-tools {
+    gap: 0.5rem;
+  }
+
   .app-nav {
     --nav-pad-x: 0.3rem;
   }

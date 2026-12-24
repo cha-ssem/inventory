@@ -15,6 +15,7 @@
     <link rel="stylesheet" href="/src/styles/facility.css" />
     <link rel="stylesheet" href="/src/styles/ledger.css" />
     <link rel="stylesheet" href="/src/styles/monitor.css" />
+    <link rel="stylesheet" href="/src/styles/process.css" />
     <link rel="stylesheet" href="/src/styles/report.css" />
     <link rel="stylesheet" href="/src/styles/print.css" />
   </head>
@@ -33,13 +34,20 @@
         <a href="#/parts" data-route="/parts">부품 관리</a>
         <span class="nav-break" aria-hidden="true"></span>
         <a href="#/inspections" data-route="/inspections" class="nav-fac nav-group-start" aria-label="현장점검 대시보드">현장점검<span class="nav-extra"> 대시보드</span></a>
-        <a href="#/facilities" data-route="/facilities" class="nav-fac">시설 현황</a>
+        <a href="#/process" data-route="/process" class="nav-fac" aria-label="공정 현황">공정<span class="nav-extra"> 현황</span></a>
+        <a href="#/facilities" data-route="/facilities" class="nav-fac" aria-label="시설 현황">시설<span class="nav-extra"> 현황</span></a>
         <a href="#/monitor" data-route="/monitor" class="nav-fac">모니터링</a>
         <a href="#/ledger" data-route="/ledger" class="nav-fac">반입·출하</a>
         <a href="#/reports" data-route="/reports" class="nav-fac">보고서</a>
-        <a href="#/settings" data-route="/settings">설정</a>
       </nav>
-      <a class="sync-badge" id="sync-badge" href="#/settings" hidden></a>
+      <!-- 설정은 메뉴 줄이 아니라 첫 줄 오른쪽, 시트 연결 배지 왼쪽에 둔다 -->
+      <div class="header-tools">
+        <a class="header-settings" href="#/settings" data-route="/settings" aria-label="설정"
+          ><svg class="settings-icon" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"></circle><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"></path></svg
+          ><span class="settings-text">설정</span></a
+        >
+        <a class="sync-badge" id="sync-badge" href="#/settings" hidden></a>
+      </div>
     </header>
     <main id="app" tabindex="-1"></main>
     <div id="toasts" class="toasts" aria-live="polite"></div>

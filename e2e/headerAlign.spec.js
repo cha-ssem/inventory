@@ -31,3 +31,32 @@ for (const width of [1440, 1280, 1024]) {
     expect(Math.abs(m.badge.top + m.badge.height / 2 - (m.brand.top + m.brand.height / 2))).toBeLessThanOrEqual(2)
   })
 }
+
+// 설정은 메뉴 줄이 아니라 첫 줄 오른쪽, 시트 연결 배지 바로 왼쪽에 있다 (배지가 없으면 오른쪽 끝)
+for (const width of [1440, 412, 360]) {
+  test(`${width}px: 설정은 시트 연결 배지 왼쪽, 제목과 같은 줄`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 800 })
+    await page.goto('/#/')
+    const settings = page.locator('.header-tools').getByRole('link', { name: '설정' })
+    await expect(settings).toBeVisible()
+    await expect(page.locator('.app-nav').getByRole('link', { name: '설정' })).toHaveCount(0)
+    const m = await page.evaluate(() => {
+      const badge = document.getElementById('sync-badge')
+      const box = (el) => el.getBoundingClientRect()
+      const alone = box(document.querySelector('.header-settings'))
+      badge.hidden = false
+      badge.textContent = '시트 연결됨'
+      return { alone, settings: box(document.querySelector('.header-settings')), badge: box(badge), brand: box(document.querySelector('.brand-text')), width: document.documentElement.clientWidth }
+    })
+    const center = (b) => b.top + b.height / 2
+    expect(m.settings.right).toBeLessThanOrEqual(m.badge.left)
+    expect(m.badge.left - m.settings.right).toBeLessThan(24)
+    expect(Math.abs(center(m.settings) - center(m.badge))).toBeLessThanOrEqual(2)
+    expect(m.settings.left - m.brand.right).toBeGreaterThanOrEqual(8)
+    expect(m.alone.right).toBeGreaterThan(m.width - 40)
+    await settings.click()
+    await expect(page).toHaveURL(/#\/settings/)
+    await expect(settings).toHaveClass(/active/)
+    await expect(settings).toHaveAttribute('aria-current', 'page')
+  })
+}

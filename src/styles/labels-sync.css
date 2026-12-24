@@ -88,7 +88,6 @@
 
 /* 구글 시트 동기화 */
 .sync-badge {
-  margin-left: auto;
   padding: 0.3rem 0.75rem;
   border-radius: 999px;
   font-size: 0.85rem;
@@ -166,7 +165,7 @@
 }
 
 @media (max-width: 720px) {
-  .sync-badge {
+  .header-tools {
     position: absolute;
     top: 0.55rem;
     right: 1rem;

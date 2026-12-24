@@ -22,6 +22,8 @@ import { createLedgerStore, LEDGER_STORAGE_KEY } from './data/ledgerStore.js'
 import { isValidLedgerState, normalizeLedgerState } from './domain/ledger/validation.js'
 import { renderLabels } from './ui/views/labelsView.js'
 import { renderMonitor } from './ui/views/monitorView.js'
+import { renderProcess } from './ui/views/processView.js'
+import { PROCESS_TARGET_STORAGE_KEY, createProcessTargetStore, isValidTargetState, normalizeTargetState } from './data/processTargetStore.js'
 import { renderReportEditor } from './ui/views/reportEditor.js'
 import { renderReports } from './ui/views/reportsView.js'
 import { renderOcrInbound } from './ui/views/ocrView.js'
@@ -44,6 +46,7 @@ const routes = {
   '/labels': renderLabels,
   '/inspections': renderInspections,
   '/inspection': renderInspectionDetail,
+  '/process': renderProcess,
   '/facilities': renderFacilities,
   '/ledger': renderLedger,
   '/monitor': renderMonitor,
@@ -55,7 +58,7 @@ const routes = {
 const NAV_PARENT = { '/labels': '/parts', '/inbound-ocr': '/inbound', '/inspection': '/inspections', '/report': '/reports' }
 
 // 확장 화면(현장점검·모니터링): 강조 색을 바꿔 기존 입출고 화면과 구별한다 (styles/inspection.css)
-const FACILITY_ROUTES = new Set(['/inspections', '/inspection', '/facilities', '/ledger', '/monitor', '/reports', '/report'])
+const FACILITY_ROUTES = new Set(['/inspections', '/inspection', '/process', '/facilities', '/ledger', '/monitor', '/reports', '/report'])
 
 const parseHash = () => {
   const [path, search = ''] = (window.location.hash.slice(1) || '/').split('?')
@@ -68,7 +71,7 @@ const navigate = (path) => {
 
 const highlightNav = (path) => {
   const active = NAV_PARENT[path] || path
-  document.querySelectorAll('.app-nav a').forEach((a) => {
+  document.querySelectorAll('.app-nav a, .header-tools a[data-route]').forEach((a) => {
     a.classList.toggle('active', a.dataset.route === active)
     if (a.dataset.route === active) a.setAttribute('aria-current', 'page')
     else a.removeAttribute('aria-current')
@@ -106,6 +109,10 @@ const start = () => {
     isConnected: () => Boolean(engineRef.sync?.getConfig()),
     requestSync: () => engineRef.sync?.requestSync(),
   })
+  // 공정 현황의 시설별 월 처리 목표: 시트에 올리지 않고 이 기기에만 저장한다
+  const targets = createProcessTargetStore({
+    storage: createStorage(backend, PROCESS_TARGET_STORAGE_KEY, isValidTargetState, normalizeTargetState),
+  })
   const reports = createReportStore({
     storage: createStorage(backend, REPORT_STORAGE_KEY, isValidReportState, normalizeReportState),
     onLocalChange: (report) => engineRef.reportChannel?.recordLocalChange(report),
@@ -132,7 +139,7 @@ const start = () => {
     highlightNav(path)
     document.body.dataset.section = FACILITY_ROUTES.has(path) ? 'facility' : 'inventory'
     try {
-      cleanup = routes[path](view, { store, inspection, ledger, reports, sync, query, navigate }) || null
+      cleanup = routes[path](view, { store, inspection, ledger, reports, targets, sync, query, navigate }) || null
     } catch (error) {
       console.error('화면을 그리지 못했습니다:', error)
       view.textContent = '화면을 표시하는 중 문제가 생겼습니다. 새로고침해 주세요.'
@@ -148,6 +155,7 @@ const start = () => {
     if (event.key === INSPECTION_STORAGE_KEY || event.key === null) inspection.reload()
     if (event.key === REPORT_STORAGE_KEY || event.key === null) reports.reload()
     if (event.key === LEDGER_STORAGE_KEY || event.key === null) ledger.reload()
+    if (event.key === PROCESS_TARGET_STORAGE_KEY || event.key === null) targets.reload()
     if ([...Object.values(SYNC_KEYS), ...sync.channelKeys()].includes(event.key)) renderSyncBadge(sync.getStatus())
   })
   render()

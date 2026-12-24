@@ -1,0 +1,390 @@
+/* 공정 현황 (확장 기능): 공정 흐름 상태판 + 계획 대비 실적 */
+.proc-filters {
+  margin-bottom: 1rem;
+}
+
+.proc-ledger-hint {
+  margin-bottom: 0.75rem;
+}
+
+/* 한 줄 알림 */
+.proc-headline {
+  margin: 0 0 1rem;
+  padding: 0.6rem 0.9rem;
+  border-radius: var(--radius);
+  border-left: 5px solid var(--in);
+  background: var(--in-soft);
+  word-break: keep-all;
+}
+
+.proc-headline.level-WARN {
+  border-left-color: var(--warning);
+  background: var(--warning-soft);
+}
+
+.proc-headline.level-BLOCKED {
+  border-left-color: var(--danger);
+  background: var(--danger-soft);
+}
+
+.proc-headline.level-NONE {
+  border-left-color: var(--border);
+  background: var(--surface-2);
+}
+
+/* 공정 흐름: 넓은 화면에서는 한 줄, 좁으면 위에서 아래로 */
+.proc-flow {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 1.4rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.proc-stage {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  min-width: 0;
+  padding: 0.75rem;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-top: 5px solid var(--in);
+  border-radius: var(--radius);
+}
+
+/* 공정 사이 화살표 */
+.proc-stage:not(:last-child)::after {
+  content: '▶';
+  position: absolute;
+  top: 50%;
+  right: -1.15rem;
+  transform: translateY(-50%);
+  color: var(--text-muted);
+  font-size: 0.8rem;
+}
+
+.proc-stage.kind-ledger {
+  border-top-color: var(--primary);
+  background: var(--surface-2);
+}
+
+.proc-stage.level-WARN {
+  border-top-color: var(--warning);
+}
+
+.proc-stage.level-BLOCKED {
+  border-top-color: var(--danger);
+  background: var(--danger-soft);
+}
+
+.proc-stage.level-NONE {
+  border-top-color: var(--border);
+  opacity: 0.75;
+}
+
+.proc-stage.is-focus {
+  box-shadow: 0 0 0 2px var(--danger);
+}
+
+.proc-stage.is-focus.level-WARN {
+  box-shadow: 0 0 0 2px var(--warning);
+}
+
+.proc-stage-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.3rem;
+}
+
+.proc-stage-head h3 {
+  font-size: 1rem;
+  word-break: keep-all;
+}
+
+.proc-level {
+  padding: 0.1rem 0.5rem;
+  border-radius: 999px;
+  font-size: 0.75rem;
+  font-weight: 700;
+  white-space: nowrap;
+  color: var(--in);
+  background: var(--in-soft);
+}
+
+.level-WARN .proc-level {
+  color: var(--warning);
+  background: var(--warning-soft);
+}
+
+.level-BLOCKED .proc-level {
+  color: #fff;
+  background: var(--danger);
+}
+
+.level-NONE .proc-level {
+  color: var(--text-muted);
+  background: var(--surface-2);
+}
+
+.proc-level.is-ledger {
+  color: var(--primary);
+  background: var(--primary-soft);
+}
+
+.proc-count {
+  font-size: 0.85rem;
+  font-weight: 600;
+}
+
+.proc-none {
+  font-size: 0.85rem;
+}
+
+.proc-machines {
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.proc-machine {
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
+  padding: 0.4rem 0.5rem;
+  border-radius: 6px;
+  border-left: 4px solid var(--in);
+  background: var(--surface-2);
+  font-size: 0.85rem;
+  overflow-wrap: anywhere;
+}
+
+.proc-machine.run-REQUESTED {
+  border-left-color: var(--primary);
+}
+
+.proc-machine.run-ALERT {
+  border-left-color: var(--warning);
+}
+
+.proc-machine.run-STOPPED {
+  border-left-color: var(--danger);
+}
+
+.proc-machine-name {
+  font-weight: 600;
+}
+
+.proc-chip {
+  align-self: flex-start;
+  padding: 0 0.4rem;
+  border-radius: 999px;
+  font-size: 0.75rem;
+  font-weight: 700;
+  color: var(--in);
+  background: var(--in-soft);
+}
+
+.run-REQUESTED .proc-chip {
+  color: var(--primary);
+  background: var(--primary-soft);
+}
+
+.run-ALERT .proc-chip {
+  color: var(--warning);
+  background: var(--warning-soft);
+}
+
+.run-STOPPED .proc-chip {
+  color: var(--danger);
+  background: var(--danger-soft);
+}
+
+.proc-machine-site,
+.proc-machine-req {
+  font-size: 0.78rem;
+}
+
+.proc-figures {
+  display: grid;
+  gap: 0.3rem;
+  margin: 0;
+  font-size: 0.85rem;
+}
+
+.proc-figures div {
+  display: flex;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+
+.proc-figures dt {
+  color: var(--text-muted);
+}
+
+.proc-figures dd {
+  margin: 0;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.proc-note {
+  margin-top: 0.75rem;
+  font-size: 0.8rem;
+}
+
+/* 계획 대비 실적 */
+.proc-month {
+  font-size: 0.85rem;
+  font-weight: 400;
+}
+
+.proc-plan-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+}
+
+.proc-plan-table th[scope='row'] {
+  text-align: left;
+  word-break: keep-all;
+}
+
+.proc-plan-table tr.is-focus {
+  background: var(--primary-soft);
+}
+
+.proc-plan-table tfoot th,
+.proc-plan-table tfoot td {
+  border-top: 2px solid var(--border);
+  font-weight: 600;
+}
+
+.proc-rate-cell {
+  min-width: 9rem;
+}
+
+.proc-plan-table td.num,
+.proc-plan-table th.num {
+  white-space: nowrap;
+}
+
+.proc-meter {
+  position: relative;
+  height: 0.6rem;
+  margin: 0.2rem 0 0.3rem;
+  border-radius: 999px;
+  background: var(--surface-2);
+}
+
+.proc-meter-bar {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--in);
+}
+
+.proc-meter-bar.pace-WATCH {
+  background: var(--warning);
+}
+
+.proc-meter-bar.pace-BEHIND {
+  background: var(--danger);
+}
+
+.proc-meter-bar.pace-DONE {
+  background: var(--primary);
+}
+
+.proc-meter-mark {
+  position: absolute;
+  top: -0.2rem;
+  bottom: -0.2rem;
+  width: 2px;
+  margin-left: -1px;
+  background: var(--text);
+}
+
+.proc-rate {
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.proc-pace {
+  padding: 0.1rem 0.5rem;
+  border-radius: 999px;
+  font-size: 0.78rem;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.proc-pace.pace-DONE {
+  color: var(--primary);
+  background: var(--primary-soft);
+}
+
+.proc-pace.pace-ON {
+  color: var(--in);
+  background: var(--in-soft);
+}
+
+.proc-pace.pace-WATCH {
+  color: var(--warning);
+  background: var(--warning-soft);
+}
+
+.proc-pace.pace-BEHIND {
+  color: var(--danger);
+  background: var(--danger-soft);
+}
+
+.proc-pace.pace-NONE {
+  color: var(--text-muted);
+  background: var(--surface-2);
+}
+
+/* 목표 입력 창 */
+.proc-target-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  gap: 0.75rem;
+  margin: 0.75rem 0;
+}
+
+@media (max-width: 1100px) {
+  .proc-flow {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .proc-stage:nth-child(3n)::after {
+    content: none;
+  }
+}
+
+@media (max-width: 640px) {
+  .proc-flow {
+    grid-template-columns: 1fr;
+    gap: 1.2rem;
+  }
+
+  .proc-stage:not(:last-child)::after {
+    content: '▼';
+    top: auto;
+    right: auto;
+    bottom: -1.1rem;
+    left: 50%;
+    transform: translateX(-50%);
+  }
+
+  .proc-stage:nth-child(3n):not(:last-child)::after {
+    content: '▼';
+  }
+}

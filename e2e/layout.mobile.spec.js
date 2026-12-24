@@ -32,9 +32,9 @@ for (const width of [412, 360]) {
         expect(b.right, b.text).toBeLessThanOrEqual(width)
       })
       const top = (text) => boxes.find((b) => b.text === text).top
-      // 입출고 6개는 한 줄, 확장 메뉴와 설정은 다음 줄
+      // 입출고 6개는 한 줄, 확장 메뉴는 다음 줄
       expect(new Set(['입출고 대시보드', '입고', '출고', '재고 현황', '이력', '부품 관리'].map(top)).size).toBe(1)
-      expect(new Set(['현장점검 대시보드', '시설 현황', '모니터링', '반입·출하', '보고서', '설정'].map(top)).size).toBe(1)
+      expect(new Set(['현장점검 대시보드', '공정 현황', '시설 현황', '모니터링', '반입·출하', '보고서'].map(top)).size).toBe(1)
       expect(top('현장점검 대시보드')).toBeGreaterThan(top('입출고 대시보드'))
       await page.getByRole('link', { name: '보고서', exact: true }).click()
       await expect(page).toHaveURL(/#\/reports/)
