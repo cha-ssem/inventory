@@ -55,14 +55,15 @@ let activeClose = null
 export const closeActiveModal = () => activeClose?.()
 
 // content: html`` 결과. onMount(dialogEl, close)로 이벤트를 연결한다. 모달은 한 번에 하나만 연다.
-export const openModal = ({ title, content, onMount, onClose, wide = false }) => {
+// size: '' | 'wide' | 'full' (화면 거의 전체, 문서 보기용). wide=true는 size 'wide'와 같다.
+export const openModal = ({ title, content, onMount, onClose, wide = false, size = wide ? 'wide' : '' }) => {
   closeActiveModal()
   const host = document.getElementById('modal')
   const previousFocus = document.activeElement
   setHtml(
     host,
     html`<div class="modal-backdrop" data-close></div>
-      <div class="modal-dialog ${wide ? 'modal-wide' : ''}" role="dialog" aria-modal="true" aria-labelledby="modal-title">
+      <div class="modal-dialog ${size ? `modal-${size}` : ''}" role="dialog" aria-modal="true" aria-labelledby="modal-title">
         <div class="modal-head">
           <h2 id="modal-title">${title}</h2>
           <button type="button" class="btn-icon" data-close aria-label="닫기">✕</button>

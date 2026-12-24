@@ -4,6 +4,7 @@ import { downloadFile, formatNumber, html, qs, readFileAsText, setHtml } from '.
 import { confirmDialog, notifyResult, toast } from '../feedback.js'
 import { mountSyncPanel } from '../components/syncPanel.js'
 import { mountInspectionSamplePanel } from '../components/inspectionSamplePanel.js'
+import { openArchitectureModal } from '../components/architectureModal.js'
 
 const MAX_BACKUP_BYTES = 10 * 1024 * 1024
 
@@ -45,6 +46,13 @@ export const renderSettings = (container, { store, inspection, ledger, targets, 
             <button type="button" class="btn" data-action="backup">백업 파일 내려받기</button>
             <label class="btn">백업 파일로 복원<input type="file" accept=".json,application/json" data-action="restore" hidden /></label>
           </div>
+        </section>
+        <section class="panel">
+          <div class="panel-head"><h2>시스템 구성</h2></div>
+          <p>화면, 기기 저장소, 구글 시트 동기화, Apps Script, 배포가 어떻게 이어지는지 한 장으로 정리한 문서입니다.</p>
+          <div class="form-actions" style="justify-content:flex-start">
+            <button type="button" class="btn" data-action="architecture" data-testid="architecture-link">시스템 아키텍처 보기</button>
+          </div>
         </section>`,
     )
 
@@ -72,6 +80,7 @@ export const renderSettings = (container, { store, inspection, ledger, targets, 
       downloadFile(`부품점검통합관리_백업_${toDateKey(new Date())}.json`, serializeBackup(store.getState(), new Date().toISOString()), 'application/json')
       toast('백업 파일을 내려받았습니다.', 'success')
     },
+    architecture: () => openArchitectureModal(),
   }
 
   const restore = async (file) => {
