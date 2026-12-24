@@ -82,7 +82,7 @@ export const renderReportEditor = (container, { reports, inspection, ledger, syn
   const draw = () => {
     const report = reports.get(reportId)
     if (!report) {
-      setHtml(container, html`${sectionBanner()}<div class="page-head"><h1>보고서</h1></div><section class="panel"><div class="empty">보고서를 찾을 수 없습니다. <a href="#/reports">목록으로</a></div></section>`)
+      setHtml(container, html`${sectionBanner()}<div class="page-head"><h1>보고서 관리</h1></div><section class="panel"><div class="empty">보고서를 찾을 수 없습니다. <a href="#/reports">목록으로</a></div></section>`)
       return
     }
     setHtml(container, layout(report))

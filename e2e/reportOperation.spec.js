@@ -57,7 +57,7 @@ test.describe('월간 위탁운영 보고서', () => {
     await expect(page.locator('.page-head .badge-rp-FINALIZED')).toBeVisible()
     await expect(page.getByLabel('운영 일수')).toHaveCount(0)
     await page.goto('/#/reports')
-    await expect(page.getByRole('heading', { level: 1 })).toHaveText('보고서')
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText('보고서 관리')
     await expect(page.locator('tbody tr').first()).toContainText('위탁운영')
   })
 

@@ -133,7 +133,7 @@ export const renderReports = (container, { reports, inspection, ledger, navigate
   setHtml(
     container,
     html`${sectionBanner()}<div class="page-head">
-        <h1>보고서</h1>
+        <h1>보고서 관리</h1>
         <div class="actions"><button type="button" class="btn btn-primary" data-action="new">새 보고서</button></div>
       </div>
       <p class="muted">점검 보고서(일간·주간·월간 점검 기록)나 월간 위탁운영 보고서(시설 한 곳의 물량·가동·정비)를 만들고, 확정한 뒤 PDF로 저장합니다. 구글 시트에 연결하면 확정·제출한 보고서는 다른 기기에서도 보입니다(초안은 이 기기에만).</p>
