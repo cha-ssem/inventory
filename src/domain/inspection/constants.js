@@ -69,7 +69,18 @@ export const PRIORITIES = Object.freeze({ HIGH: '긴급', MID: '보통', LOW: '�
 
 export const RESULTS = Object.freeze({ OK: '이상 없음', ISSUE: '조치 필요', FAIL: '점검 불가' })
 
+// 점검 완료 때 고르는 설비 정지 사유 (비가동 분석·위탁운영 보고서 가동률에 쓰인다)
+export const STOP_REASONS = Object.freeze({
+  NONE: '정지 없음',
+  BREAKDOWN: '고장',
+  PLANNED: '정기 점검·계획 정비',
+  NO_FEED: '투입 부족',
+  POWER: '정전·유틸리티',
+  OTHER: '기타',
+})
+
 export const INSPECTION_LIMITS = Object.freeze({
+  maxStopHours: 744, // 한 번 정지는 31일(744시간)까지
   maxName: 50,
   maxTitle: 100,
   maxDetail: 500,

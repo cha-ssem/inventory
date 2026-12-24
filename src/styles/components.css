@@ -298,6 +298,105 @@ tr.is-cancelled td.qty {
   text-decoration: line-through;
 }
 
+/* 입출고 기록 표(이력·대시보드): 메모 칸은 남는 폭만 쓰고 넘치면 「…」, 누르면 펼친다 */
+.tx-table td.tx-memo-cell {
+  width: 100%;
+  max-width: 0; /* 다른 칸을 다 보여 준 뒤 남는 폭만 쓰게 하는 표 기법 */
+}
+
+.tx-memo {
+  display: block;
+  width: 100%;
+  padding: 0;
+  overflow: hidden;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.tx-memo:hover {
+  color: var(--primary);
+}
+
+.tx-memo[aria-expanded='true'] {
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+/* 태블릿(721~1000px): 입출고 기록 표는 9칸이 다 들어가지 않으므로 휴대폰처럼 카드로 (아래 table-cards 규칙과 같은 모양) */
+@media (min-width: 721px) and (max-width: 1000px) {
+  .table-wrap:has(> .tx-table) {
+    border: 0;
+    background: transparent;
+    overflow: visible;
+  }
+
+  .tx-table thead {
+    display: none;
+  }
+
+  .tx-table,
+  .tx-table tbody {
+    display: block;
+  }
+
+  .tx-table tr {
+    display: flex;
+    flex-direction: column;
+    margin-bottom: 0.6rem;
+    padding: 0.6rem 0.8rem;
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    background: var(--surface);
+  }
+
+  .tx-table td {
+    display: flex;
+    justify-content: space-between;
+    gap: 1rem;
+    padding: 0.2rem 0;
+    border: 0;
+    white-space: normal;
+    text-align: right;
+  }
+
+  .tx-table td::before {
+    content: attr(data-label);
+    flex: none;
+    color: var(--text-muted);
+    font-weight: 600;
+    text-align: left;
+  }
+
+  .tx-table td.card-title {
+    order: -1;
+    display: block;
+    margin-bottom: 0.2rem;
+    font-size: 1.05rem;
+    font-weight: 700;
+    text-align: left;
+  }
+
+  .tx-table td.card-title::before {
+    content: none;
+  }
+
+  .tx-table td.tx-memo-cell {
+    width: auto;
+    max-width: none;
+  }
+
+  .tx-table td.tx-memo-cell .tx-memo {
+    min-width: 0;
+    text-align: right;
+  }
+}
+
 /* 휴대폰에서 표를 카드로: <table class="table-cards">, 칸마다 data-label, 제목 칸은 card-title */
 @media (max-width: 720px) {
   .table-wrap:has(> .table-cards) {
@@ -354,6 +453,17 @@ tr.is-cancelled td.qty {
 
   .table-cards td.card-title::before {
     content: none;
+  }
+
+  /* 카드의 메모: 오른쪽에 「…」로 줄이고 누르면 펼친다 */
+  .tx-table td.tx-memo-cell {
+    width: auto;
+    max-width: none;
+  }
+
+  .tx-table td.tx-memo-cell .tx-memo {
+    min-width: 0;
+    text-align: right;
   }
 
   .table-cards tr.is-low {

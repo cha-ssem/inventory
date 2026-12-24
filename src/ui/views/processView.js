@@ -6,6 +6,9 @@ import { confirmDialog, notifyResult, openModal } from '../feedback.js'
 import { option, sectionBanner } from '../inspectionFormat.js'
 import { flowPanel } from '../components/processFlowPanel.js'
 import { planPanel, targetForm } from '../components/processPlanPanel.js'
+import { mountDowntimePanel } from '../components/processDowntimePanel.js'
+import { downtimeAnalysis } from '../../domain/process/downtime.js'
+import { DEFAULT_HOURS_PER_DAY } from '../../data/reportSnapshot.js'
 
 // 공정 현황 (확장 기능): 공정 흐름 상태판 + 계획 대비 실적
 const DAY_CHECK_MS = 60_000 // 화면을 켜 둔 채 날짜가 바뀌면 다시 그린다
@@ -64,9 +67,11 @@ const filterForm = (sites, selected) => html`<form class="filters proc-filters" 
 
 export const renderProcess = (container, { inspection, ledger, targets, query }) => {
   const initialSite = query?.get('site') ?? ''
-  setHtml(container, html`${sectionBanner()}<div class="page-head"><h1>공정 현황</h1></div><div class="proc-filter-host"></div><div class="proc-body"></div>`)
+  setHtml(container, html`${sectionBanner()}<div class="page-head"><h1>공정 현황</h1></div><div class="proc-filter-host"></div><div class="proc-body"></div><div class="proc-downtime-host"></div>`)
   const filterHost = qs(container, '.proc-filter-host')
   const body = qs(container, '.proc-body')
+  const downtimeHost = qs(container, '.proc-downtime-host')
+  let updateDowntime = null // 비가동 분석 패널: 처음 그릴 때 한 번 붙인다
   let shownDay = toDateKey(new Date())
   let siteKey = null // 시설 목록이 바뀔 때만 고르기 칸을 다시 그려 초점을 잃지 않게 한다
 
@@ -80,6 +85,7 @@ export const renderProcess = (container, { inspection, ledger, targets, query })
     if (sites.length === 0) {
       siteKey = null
       setHtml(filterHost, '')
+      downtimeHost.hidden = true
       return setHtml(body, NO_DATA)
     }
     const siteId = selectedSite(sites)
@@ -100,6 +106,16 @@ export const renderProcess = (container, { inspection, ledger, targets, query })
       body,
       html`${entries.length === 0 ? NO_LEDGER : ''}${flowPanel(flow, (id) => state.sites.find((s) => s.siteId === id)?.name ?? id)}${planPanel(plan, siteId, { hasSuggestions })}`,
     )
+    downtimeHost.hidden = false
+    if (updateDowntime) return updateDowntime()
+    updateDowntime = mountDowntimePanel(downtimeHost, { month: shownDay.slice(0, 7), hoursPerDay: DEFAULT_HOURS_PER_DAY, maxHours: 24, analyze: analyzeDowntime })
+  }
+
+  // 그릴 때마다 지금 시설 선택·점검 기록으로 계산한다
+  const analyzeDowntime = ({ month, hoursPerDay }) => {
+    const state = inspection.getState()
+    const siteId = selectedSite(activeSites(inspection))
+    return downtimeAnalysis({ sites: state.sites, machines: state.machines, requests: inspection.listRequests(), month, siteId, hoursPerDay, now: new Date().toISOString() })
   }
 
   filterHost.addEventListener('change', draw)

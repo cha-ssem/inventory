@@ -1,4 +1,6 @@
 import { addDays, toDateKey } from '../dates.js'
+import { STOP_REASONS } from '../inspection/constants.js'
+import { clipInterval, intervalHours, stopInterval, unionHoursRaw } from '../inspection/stopIntervals.js'
 import { summarize } from '../ledger/summary.js'
 
 // 월간 위탁운영 보고서의 숫자: 반입·출하 장부(물량)와 현장점검 기록(설비 정지)으로 한 시설의 한 달을 모은다.
@@ -6,7 +8,7 @@ import { summarize } from '../ledger/summary.js'
 
 const MONTH = /^(\d{4})-(\d{2})(-\d{2})?$/
 const HOUR_MS = 3_600_000
-const STOP_REASONS = Object.freeze({ HIGH: '긴급', FAIL: '점검 불가' })
+const LEGACY_REASONS = Object.freeze({ HIGH: '긴급', FAIL: '점검 불가' })
 export const UPTIME_LIMITS = Object.freeze({ maxDays: 31, maxHoursPerDay: 24 })
 
 const pad = (n) => String(n).padStart(2, '0')
@@ -69,43 +71,34 @@ const volumesOf = (entries, siteId, range) => {
   }
 }
 
-const isStop = (r) => r.status !== 'CANCELLED' && (r.priority === 'HIGH' || r.completion?.result === 'FAIL')
 const machineName = (masters, id) => masters.machines.find((m) => m.machineId === id)?.name ?? id
 
-// 긴급·점검 불가 요청의 요청~완료(끝나지 않았으면 지금) 중 그달에 든 시간 × 하루 가동 시간 비율
+// 정지 사유를 적은 완료는 그 사유를, 예전 기록은 긴급·점검 불가로 표시한다
+const reasonLabel = (r, interval) =>
+  interval.recorded ? STOP_REASONS[interval.reason] : (LEGACY_REASONS[r.priority] ?? LEGACY_REASONS[r.completion?.result] ?? '')
+
+// 정지 구간(domain/inspection/stopIntervals.js) 중 그달에 든 시간
 const stopsOf = ({ requests, masters, siteId, range, hoursPerDay, now }) => {
   const [start, end] = [localStartMs(range.from), localStartMs(addDays(range.to, 1))]
   return requests
-    .filter((r) => r.siteId === siteId && isStop(r))
+    .filter((r) => r.siteId === siteId)
     .map((r) => {
-      const from = Math.max(Date.parse(r.requestedAt), start)
-      const to = Math.min(r.completedAt ? Date.parse(r.completedAt) : Date.parse(now), end)
-      return { r, from, to }
+      const interval = stopInterval(r, { hoursPerDay, now })
+      return { r, clipped: interval ? clipInterval(interval, start, end) : null }
     })
-    .filter(({ from, to }) => to > from)
-    .sort((a, b) => a.from - b.from)
-    .map(({ r, from, to }) => ({
+    .filter(({ clipped }) => clipped)
+    .sort((a, b) => a.clipped.fromMs - b.clipped.fromMs)
+    .map(({ r, clipped }) => ({
       requestId: r.requestId,
       machineName: machineName(masters, r.machineId),
       title: r.title,
-      reason: STOP_REASONS[r.priority] ?? STOP_REASONS[r.completion?.result] ?? '',
-      from: new Date(from).toISOString(),
-      to: r.completedAt ? new Date(to).toISOString() : '',
-      endMs: to,
-      hours: round1(((to - from) / HOUR_MS) * (hoursPerDay / 24)),
+      reason: reasonLabel(r, clipped),
+      from: new Date(clipped.fromMs).toISOString(),
+      to: clipped.open ? '' : new Date(clipped.toMs).toISOString(),
+      interval: clipped, // 겹침 계산용 (보고서에는 넣지 않는다)
+      hours: intervalHours(clipped),
     }))
 }
-
-// 겹치는 정지 구간을 합쳐 달력 시간(ms)을 센다 (같은 시간에 여러 요청이 있어도 한 번만)
-const unionMs = (stops) =>
-  stops
-    .map((s) => ({ from: Date.parse(s.from), to: s.to ? Date.parse(s.to) : s.endMs }))
-    .sort((a, b) => a.from - b.from)
-    .reduce((acc, i) => {
-      const last = acc.at(-1)
-      return last && i.from <= last.to ? [...acc.slice(0, -1), { ...last, to: Math.max(last.to, i.to) }] : [...acc, i]
-    }, [])
-    .reduce((sum, i) => sum + (i.to - i.from), 0)
 
 const uptimeRate = (plannedHours, downHours) => (plannedHours > 0 ? Math.max(0, (plannedHours - downHours) / plannedHours) : null)
 
@@ -120,9 +113,9 @@ const uptimeOf = (args) => {
   const calendarDays = daysIn(range)
   const operatingDays = loadDays > 0 ? loadDays : calendarDays
   const timed = stopsOf(args)
-  const stops = timed.map(({ endMs, ...s }) => s)
+  const stops = timed.map(({ interval, ...s }) => s)
   const plannedHours = operatingDays * hoursPerDay
-  const downHours = Math.min(plannedHours, round1((unionMs(timed) / HOUR_MS) * (hoursPerDay / 24)))
+  const downHours = Math.min(plannedHours, round1(unionHoursRaw(timed.map((t) => t.interval))))
   return { operatingDays, calendarDays, hoursPerDay, plannedHours, downHours, rate: uptimeRate(plannedHours, downHours), stops, edited: false }
 }
 

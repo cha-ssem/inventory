@@ -5,7 +5,7 @@ import { TX_LABELS } from '../../domain/transactions.js'
 import { downloadFile, formValues, html, qs, setHtml } from '../dom.js'
 import { toast } from '../feedback.js'
 import { openCancelDialog } from '../components/cancelDialog.js'
-import { txTable } from '../components/txTable.js'
+import { bindMemoToggle, txTable } from '../components/txTable.js'
 
 const MAX_ROWS = 300
 const DEFAULT_DAYS = 7
@@ -83,5 +83,6 @@ export const renderHistory = (container, { store, query }) => {
     if (cancelId) openCancelDialog({ store, txId: cancelId })
   })
   draw()
+  bindMemoToggle(container) // 화면을 떠나면 container가 통째로 바뀌므로 따로 떼지 않는다
   return store.subscribe(draw)
 }

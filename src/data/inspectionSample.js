@@ -21,12 +21,13 @@ const RULE_META = {
 }
 
 // 센서가 만들고 그날 바로 끝낸 요청 (보고서 기간 2주보다 앞)
-const sensorDone = (no, siteId, machineId, ruleId, daysAgo, who, reading, findings, actions) => ({
+// stop: 완료 때 적은 설비 정지 (비가동 분석). 센서가 잡은 이상은 대개 고장 정지 2시간(점검 시작~완료)
+const sensorDone = (no, siteId, machineId, ruleId, daysAgo, who, reading, findings, actions, stop = { stopReason: 'BREAKDOWN', stopHours: 2 }) => ({
   no, siteId, machineId, source: 'SENSOR', ruleId, reading, ...RULE_META[ruleId],
   steps: [
     ['ASSIGN', daysAgo, 300, who, { assignee: who }],
     ['START', daysAgo, 240, who, {}],
-    ['COMPLETE', daysAgo, 120, who, { result: 'ISSUE', findings, actions, usedParts: [] }],
+    ['COMPLETE', daysAgo, 120, who, { result: 'ISSUE', findings, actions, usedParts: [], ...stop }],
   ],
 })
 
@@ -36,7 +37,7 @@ const SCENARIOS = [
     steps: [
       ['ASSIGN', 12, 300, KIM, { assignee: KIM }],
       ['START', 11, 400, KIM, {}],
-      ['COMPLETE', 11, 200, KIM, { result: 'OK', findings: '칼날 마모 약 40%, 파쇄축 유격 정상. 고정 볼트 풀림 없음.', actions: '', usedParts: [] }],
+      ['COMPLETE', 11, 200, KIM, { result: 'OK', findings: '칼날 마모 약 40%, 파쇄축 유격 정상. 고정 볼트 풀림 없음.', actions: '', usedParts: [], stopReason: 'PLANNED', stopHours: 3 }],
     ],
   },
   {
@@ -44,7 +45,7 @@ const SCENARIOS = [
     steps: [
       ['ASSIGN', 10, 300, LEE, { assignee: LEE }],
       ['START', 9, 400, LEE, {}],
-      ['COMPLETE', 9, 150, LEE, { result: 'ISSUE', findings: '50mm 스크린 약 30% 막힘, 1매 타공부 찢어짐.', actions: '막힘 제거, 찢어진 스크린 1매 교체.', usedParts: [{ partNo: 'RC-EQ-002', qty: 1 }] }],
+      ['COMPLETE', 9, 150, LEE, { result: 'ISSUE', findings: '50mm 스크린 약 30% 막힘, 1매 타공부 찢어짐.', actions: '막힘 제거, 찢어진 스크린 1매 교체.', usedParts: [{ partNo: 'RC-EQ-002', qty: 1 }], stopReason: 'BREAKDOWN', stopHours: 2.5 }],
     ],
   },
   {
@@ -52,7 +53,7 @@ const SCENARIOS = [
     steps: [
       ['ASSIGN', 8, 380, PARK, { assignee: PARK }],
       ['START', 8, 300, PARK, {}],
-      ['COMPLETE', 8, 120, PARK, { result: 'ISSUE', findings: '파쇄축에 철선·로프가 감겨 과부하 발생.', actions: '이물질 제거 후 칼날 1세트 교체, 그리스 주입. 시운전 정상.', usedParts: [{ partNo: 'RC-EQ-001', qty: 1 }, { partNo: 'RC-SP-001', qty: 2 }] }],
+      ['COMPLETE', 8, 120, PARK, { result: 'ISSUE', findings: '파쇄축에 철선·로프가 감겨 과부하 발생.', actions: '이물질 제거 후 칼날 1세트 교체, 그리스 주입. 시운전 정상.', usedParts: [{ partNo: 'RC-EQ-001', qty: 1 }, { partNo: 'RC-SP-001', qty: 2 }], stopReason: 'BREAKDOWN', stopHours: 4 }],
     ],
   },
   {
@@ -60,7 +61,7 @@ const SCENARIOS = [
     steps: [
       ['ASSIGN', 6, 300, CHOI, { assignee: CHOI }],
       ['START', 5, 420, CHOI, {}],
-      ['COMPLETE', 5, 180, CHOI, { result: 'OK', findings: '히터 출력 정상. 배기 덕트에 분진 약간 쌓임.', actions: '덕트 청소, 집진 필터 백 교체.', usedParts: [{ partNo: 'RC-SP-004', qty: 2 }] }],
+      ['COMPLETE', 5, 180, CHOI, { result: 'OK', findings: '히터 출력 정상. 배기 덕트에 분진 약간 쌓임.', actions: '덕트 청소, 집진 필터 백 교체.', usedParts: [{ partNo: 'RC-SP-004', qty: 2 }], stopReason: 'PLANNED', stopHours: 3 }],
     ],
   },
   {
@@ -68,7 +69,7 @@ const SCENARIOS = [
     steps: [
       ['ASSIGN', 4, 300, KIM, { assignee: KIM }],
       ['START', 3, 400, KIM, {}],
-      ['COMPLETE', 3, 200, KIM, { result: 'ISSUE', findings: '컨베이어 벨트 가장자리 마모, 약 40cm 찢김.', actions: '다음 정기 정비 때 벨트 교체 계획 수립.', usedParts: [] }],
+      ['COMPLETE', 3, 200, KIM, { result: 'ISSUE', findings: '컨베이어 벨트 가장자리 마모, 약 40cm 찢김.', actions: '다음 정기 정비 때 벨트 교체 계획 수립.', usedParts: [], stopReason: 'NONE', stopHours: 0 }],
     ],
   },
   {
@@ -76,7 +77,7 @@ const SCENARIOS = [
     steps: [
       ['ASSIGN', 2, 200, LEE, { assignee: LEE }],
       ['START', 1, 420, LEE, {}],
-      ['COMPLETE', 1, 300, LEE, { result: 'ISSUE', findings: '송풍기 쪽 베어링 윤활 부족, 이상 소음.', actions: '베어링 유닛 교체.', usedParts: [{ partNo: 'RC-EQ-003', qty: 1 }] }],
+      ['COMPLETE', 1, 300, LEE, { result: 'ISSUE', findings: '송풍기 쪽 베어링 윤활 부족, 이상 소음.', actions: '베어링 유닛 교체.', usedParts: [{ partNo: 'RC-EQ-003', qty: 1 }], stopReason: 'BREAKDOWN', stopHours: 5 }],
     ],
   },
   {
@@ -84,7 +85,7 @@ const SCENARIOS = [
     steps: [
       ['ASSIGN', 1, 250, PARK, { assignee: PARK }],
       ['START', 0, 300, PARK, {}],
-      ['COMPLETE', 0, 120, PARK, { result: 'OK', findings: '해머 팁 마모 기준 이내. 회전체 균형 정상.', actions: '', usedParts: [] }],
+      ['COMPLETE', 0, 120, PARK, { result: 'OK', findings: '해머 팁 마모 기준 이내. 회전체 균형 정상.', actions: '', usedParts: [], stopReason: 'PLANNED', stopHours: 1 }],
     ],
   },
   { no: 8, siteId: 'ST-02', machineId: 'EQ-04', source: 'MANUAL', priority: 'MID', title: '건조기 배출 함수율 확인', steps: [] },
@@ -110,7 +111,7 @@ const SCENARIOS = [
   // 지난달 중순~이번 달 초 센서 감지 (이상 종류별 건수에 차이가 보이도록). 부품은 쓰지 않아 재고는 그대로
   sensorDone(12, 'ST-01', 'EQ-01', 'motor-overcurrent', 24, PARK, { metric: 'motorCurrent', value: 165 }, '파쇄축에 비닐·끈이 감김.', '이물질 제거, 시운전 정상.'),
   sensorDone(13, 'ST-01', 'EQ-01', 'motor-overcurrent', 19, KIM, { metric: 'motorCurrent', value: 158 }, '투입구에 대형 목재 걸림.', '걸린 목재 제거, 투입 작업자 교육.'),
-  sensorDone(14, 'ST-02', 'EQ-04', 'dryer-hot', 21, CHOI, { metric: 'dryerTemp', value: 166 }, '온도 센서 오염으로 실제보다 높게 읽힘.', '센서 청소 후 재확인.'),
+  sensorDone(14, 'ST-02', 'EQ-04', 'dryer-hot', 21, CHOI, { metric: 'dryerTemp', value: 166 }, '온도 센서 오염으로 실제보다 높게 읽힘.', '센서 청소 후 재확인.', { stopReason: 'NONE', stopHours: 0 }),
   sensorDone(15, 'ST-03', 'EQ-03', 'vibration-high', 17, LEE, { metric: 'vibration', value: 12.4 }, '고정 앵커 볼트 2개 풀림.', '볼트 재체결, 진동 정상.'),
   sensorDone(16, 'ST-03', 'EQ-03', 'vibration-high', 15, LEE, { metric: 'vibration', value: 11.1 }, '회전체 한쪽에 이물질 들러붙음.', '청소 후 균형 확인.'),
   sensorDone(17, 'ST-01', 'EQ-02', 'airflow-low', 16, CHOI, { metric: 'airflow', value: 98 }, '흡입 필터 막힘.', '필터 청소.'),

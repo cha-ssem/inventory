@@ -60,3 +60,53 @@ for (const width of [1440, 412, 360]) {
     await expect(settings).toHaveAttribute('aria-current', 'page')
   })
 }
+
+// 메뉴 줄은 본문 너비에 맞춰 늘어선다: 첫 메뉴(입출고 대시보드) 글자는 본문 시작선, 마지막 메뉴(보고서) 글자는 본문 끝선
+for (const width of [1440, 1280, 1024]) {
+  test(`${width}px: 입출고 대시보드부터 보고서까지 본문 너비에 맞춤 정렬`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 800 })
+    await page.goto('/#/')
+    const m = await page.evaluate(() => {
+      const links = [...document.querySelectorAll('.app-nav a')]
+      const pad = (el, side) => parseFloat(getComputedStyle(el)[side])
+      const [first, last, main, nav] = [links[0], links.at(-1), document.querySelector('main'), document.querySelector('.app-nav')]
+      return {
+        last: last.textContent.trim(),
+        firstText: first.getBoundingClientRect().left + pad(first, 'paddingLeft'),
+        lastText: last.getBoundingClientRect().right - pad(last, 'paddingRight'),
+        left: main.getBoundingClientRect().left + pad(main, 'paddingLeft'),
+        right: main.getBoundingClientRect().right - pad(main, 'paddingRight'),
+        tops: new Set(links.map((a) => Math.round(a.getBoundingClientRect().top))).size,
+        overflow: nav.scrollWidth - nav.clientWidth,
+      }
+    })
+    expect(m.last).toBe('보고서 관리')
+    expect(Math.abs(m.firstText - m.left)).toBeLessThanOrEqual(1)
+    expect(Math.abs(m.lastText - m.right)).toBeLessThanOrEqual(1)
+    expect(m.tops).toBe(1)
+    expect(m.overflow).toBe(0)
+  })
+}
+
+test('태블릿(800px): 메뉴가 넘치지 않고 입출고 / 확장 메뉴 두 줄', async ({ page }) => {
+  await page.setViewportSize({ width: 800, height: 800 })
+  await page.goto('/#/')
+  const m = await page.evaluate(() => {
+    const nav = document.querySelector('.app-nav')
+    const top = (text) => [...nav.querySelectorAll('a')].find((a) => a.textContent.trim() === text).getBoundingClientRect().top
+    return { overflow: nav.scrollWidth - nav.clientWidth, first: top('입출고 대시보드'), fac: top('현장점검 대시보드'), last: top('보고서 관리') }
+  })
+  expect(m.overflow).toBe(0)
+  expect(m.fac).toBeGreaterThan(m.first)
+  expect(m.last).toBe(m.fac)
+})
+
+test('태블릿(800px): 둘째 줄 첫 메뉴(현장점검 대시보드)도 본문 시작선', async ({ page }) => {
+  await page.setViewportSize({ width: 800, height: 800 })
+  await page.goto('/#/')
+  const diff = await page.evaluate(() => {
+    const [first, fac] = ['입출고 대시보드', '현장점검 대시보드'].map((t) => [...document.querySelectorAll('.app-nav a')].find((a) => a.textContent.trim() === t))
+    return fac.getBoundingClientRect().left - first.getBoundingClientRect().left
+  })
+  expect(Math.abs(diff)).toBeLessThanOrEqual(1)
+})

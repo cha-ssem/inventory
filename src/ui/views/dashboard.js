@@ -3,7 +3,7 @@ import { buildHistoryRows } from '../../domain/history.js'
 import { dashboardStats, recentTransactions } from '../../domain/stats.js'
 import { buildStockRows } from '../../domain/stock.js'
 import { formatNumber, html, setHtml } from '../dom.js'
-import { txTable } from '../components/txTable.js'
+import { bindMemoToggle, txTable } from '../components/txTable.js'
 import { partNoLabel } from '../partTag.js'
 
 const CHART_DAYS = 7
@@ -113,5 +113,6 @@ export const renderDashboard = (container, { store }) => {
     )
   }
   draw()
+  bindMemoToggle(container) // 화면을 떠나면 container가 통째로 바뀌므로 따로 떼지 않는다
   return store.subscribe(draw)
 }

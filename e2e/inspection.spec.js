@@ -68,10 +68,19 @@ test.describe('현장점검 흐름', () => {
     await dialog.getByRole('button', { name: '+ 부품 추가' }).click()
     await dialog.getByLabel('사용 부품').selectOption('RC-SP-001')
     await dialog.getByLabel('사용 수량').fill('2')
+    // 설비 정지를 고르지 않으면 완료되지 않는다
+    await dialog.getByRole('button', { name: '완료' }).click()
+    await expect(dialog.locator('[data-form-error]')).toContainText('설비 정지 여부')
+    await expect(dialog.getByLabel('정지 시간(시간) *')).toBeHidden()
+    await dialog.getByLabel('설비 정지 *').selectOption('BREAKDOWN')
+    // 방금 점검을 시작했으므로 시작부터 지금까지(최소 0.1시간)로 채워 둔다
+    await expect(dialog.getByLabel('정지 시간(시간) *')).toHaveValue('0.1')
+    await dialog.getByLabel('정지 시간(시간) *').fill('3')
     await dialog.getByRole('button', { name: '완료' }).click()
 
     await expect(page.locator('.page-head')).not.toContainText('점검 완료')
     await expect(page.getByText('회전축 베어링 소음·발열')).toBeVisible()
+    await expect(page.getByTestId('stop-line')).toHaveText('고장 · 3시간')
     await expect(page.locator('.timeline li')).toHaveCount(4)
 
     // 그리스 초기 재고 20×3=60, 샘플 점검에서 2개 → 이번에 2개 출고
@@ -98,9 +107,11 @@ test.describe('현장점검 흐름', () => {
     await expect(dialog.getByLabel('사용 부품')).toHaveValue('RC-EQ-009')
     await expect(dialog.getByLabel('사용 수량')).toHaveValue('1')
     await dialog.getByLabel('점검 결과 *').selectOption('ISSUE')
+    await dialog.getByLabel('설비 정지 *').selectOption('NONE')
     await dialog.getByRole('button', { name: '완료' }).click()
 
     await expect(page.getByTestId('part-request')).toHaveCount(0)
+    await expect(page.getByTestId('stop-line')).toHaveText('정지 없음')
     await page.goto('/#/stock')
     await expect(page.locator('tr[data-part-no="RC-EQ-009"] td.stock')).toHaveText('5')
   })
@@ -111,6 +122,7 @@ test.describe('현장점검 흐름', () => {
     await page.getByRole('button', { name: '점검 완료' }).click()
     const dialog = page.getByRole('dialog')
     await dialog.getByLabel('점검 결과 *').selectOption('OK')
+    await dialog.getByLabel('설비 정지 *').selectOption('NONE')
     await dialog.getByRole('button', { name: '+ 부품 추가' }).click()
     await dialog.getByLabel('사용 부품').selectOption('RC-SP-004')
     await dialog.getByLabel('사용 수량').fill('99')
@@ -130,7 +142,8 @@ test('확장 메뉴·화면·부품은 기존 입출고와 구별해서 보이�
   await loadInspectionSample(page)
   await expect(page.locator('.app-nav')).not.toContainText('영풍')
   await expect(page.locator('body')).not.toContainText('영풍')
-  await expect(page.locator('.app-nav a.nav-fac')).toHaveText(['현장점검 대시보드', '공정 현황', '시설 현황', '모니터링', '반입·출하', '보고서'])
+  await expect(page.locator('.app-nav a.nav-fac')).toHaveText(['현장점검 대시보드', '모니터링', '시설 현황', '공정 현황', '반입·출하', '보고서 관리'])
+  await expect(page.locator('.app-nav a:not(.nav-fac)')).toHaveText(['입출고 대시보드', '입고', '출고', '이력', '재고 현황', '부품 관리'])
   await expect(page.locator('.fac-panel .section-tag')).toBeVisible()
 
   await page.goto('/#/inspections')

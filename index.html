@@ -26,19 +26,21 @@
         <span class="brand-text">부품·현장점검 통합관리</span>
       </div>
       <nav class="app-nav" aria-label="주 메뉴">
+        <!-- 입출고: 입고·출고·이력(물건이 오간 기록) → 재고 현황·부품 관리(재고와 부품 기준 정보) -->
         <a href="#/" data-route="/">입출고 대시보드</a>
         <a href="#/inbound" data-route="/inbound">입고</a>
         <a href="#/outbound" data-route="/outbound">출고</a>
-        <a href="#/stock" data-route="/stock">재고 현황</a>
         <a href="#/history" data-route="/history">이력</a>
+        <a href="#/stock" data-route="/stock">재고 현황</a>
         <a href="#/parts" data-route="/parts">부품 관리</a>
         <span class="nav-break" aria-hidden="true"></span>
+        <!-- 확장: 점검·모니터링·시설(설비 상태) → 공정·반입·출하(공정과 물량) → 보고서 -->
         <a href="#/inspections" data-route="/inspections" class="nav-fac nav-group-start" aria-label="현장점검 대시보드">현장점검<span class="nav-extra"> 대시보드</span></a>
-        <a href="#/process" data-route="/process" class="nav-fac" aria-label="공정 현황">공정<span class="nav-extra"> 현황</span></a>
-        <a href="#/facilities" data-route="/facilities" class="nav-fac" aria-label="시설 현황">시설<span class="nav-extra"> 현황</span></a>
         <a href="#/monitor" data-route="/monitor" class="nav-fac">모니터링</a>
+        <a href="#/facilities" data-route="/facilities" class="nav-fac" aria-label="시설 현황">시설<span class="nav-extra"> 현황</span></a>
+        <a href="#/process" data-route="/process" class="nav-fac" aria-label="공정 현황">공정<span class="nav-extra"> 현황</span></a>
         <a href="#/ledger" data-route="/ledger" class="nav-fac">반입·출하</a>
-        <a href="#/reports" data-route="/reports" class="nav-fac">보고서</a>
+        <a href="#/reports" data-route="/reports" class="nav-fac" aria-label="보고서 관리">보고서<span class="nav-extra"> 관리</span></a>
       </nav>
       <!-- 설정은 메뉴 줄이 아니라 첫 줄 오른쪽, 시트 연결 배지 왼쪽에 둔다 -->
       <div class="header-tools">

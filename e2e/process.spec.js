@@ -65,4 +65,37 @@ test.describe('공정 현황', () => {
     await page.goto('/#/process')
     await expect(page.getByTestId('proc-plan-summary')).toContainText('아직 정한 목표가 없습니다')
   })
+
+  test('비가동 분석: 사유별·설비별 정지 시간과 가용률, 하루 가동 시간을 바꾸면 다시 계산하고, 점검을 완료하면 바로 반영된다', async ({ page }) => {
+    await loadInspectionSample(page)
+    await page.goto('/#/process')
+    const panel = page.getByTestId('proc-downtime')
+    await expect(panel.getByLabel('하루 가동 시간')).toHaveValue('8')
+    await expect(panel.getByTestId('dt-reason-BREAKDOWN')).toContainText('고장')
+    await expect(panel.getByTestId('dt-reason-PLANNED')).toBeVisible()
+    await expect(panel.getByTestId('dt-machine-EQ-01')).toContainText('파쇄기 1호기')
+    const before = await panel.getByTestId('dt-availability').textContent()
+
+    // 하루 가동 시간을 늘리면 계획 시간이 늘어 가용률이 오른다 (사유를 적은 정지 시간은 그대로)
+    await panel.getByLabel('하루 가동 시간').fill('16')
+    await expect(panel.getByTestId('dt-availability')).not.toHaveText(before)
+    await expect(panel.getByLabel('하루 가동 시간')).toBeFocused()
+
+    // 표로 보기: 정지 기록에서 점검 상세로 간다
+    await panel.getByText(/정지 기록 \d+건/).click()
+    await expect(panel.getByTestId('dt-records')).toBeVisible()
+
+    // 열린 요청을 정전으로 완료하면 분석에 새 사유가 생긴다
+    await expect(panel.getByTestId('dt-reason-POWER')).toHaveCount(0)
+    await page.goto('/#/inspection?id=RC-R-010')
+    await page.getByRole('button', { name: '점검 완료' }).click()
+    const dialog = page.getByRole('dialog')
+    await dialog.getByLabel('점검 결과 *').selectOption('OK')
+    await dialog.getByLabel('설비 정지 *').selectOption('POWER')
+    await dialog.getByLabel('정지 시간(시간) *').fill('2.5')
+    await dialog.getByRole('button', { name: '완료' }).click()
+    await expect(page.getByTestId('stop-line')).toHaveText('정전·유틸리티 · 2.5시간')
+    await page.goto('/#/process')
+    await expect(page.getByTestId('dt-reason-POWER')).toContainText('2.5시간')
+  })
 })

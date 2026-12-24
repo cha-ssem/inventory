@@ -20,6 +20,13 @@ body[data-section='facility'] {
   margin-left: 0.75rem;
 }
 
+/* 메뉴를 두 줄로 나누는 너비(base.css 960px 이하)에서는 둘째 줄 첫 메뉴도 본문 시작선에 */
+@media (max-width: 960px) {
+  .app-nav a.nav-group-start {
+    margin-left: 0;
+  }
+}
+
 .app-nav a.nav-fac {
   color: var(--fac-nav);
 }
@@ -553,4 +560,11 @@ ul.plain {
 .lg-open-badge .badge {
   font-size: 0.7rem;
   margin-right: 0.2rem;
+}
+
+/* 입력 칸 아래 짧은 안내 (점검 완료의 정지 시간 등) */
+.field-hint {
+  display: block;
+  margin-top: 0.2rem;
+  font-size: 0.8rem;
 }

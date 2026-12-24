@@ -388,3 +388,94 @@
     content: '▼';
   }
 }
+
+/* 비가동 분석 */
+.dt-filters {
+  margin-bottom: 1rem;
+}
+
+.dt-kpis {
+  margin-bottom: 1rem;
+}
+
+.dt-grid {
+  gap: 1.5rem;
+}
+
+.dt-sub {
+  margin-bottom: 0.5rem;
+  font-size: 0.95rem;
+}
+
+.dt-bars {
+  display: flex;
+  flex-direction: column;
+  gap: 0.55rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* 이름 | 막대 | 값 */
+.dt-row {
+  display: grid;
+  grid-template-columns: minmax(11rem, 1.4fr) 1.6fr auto;
+  align-items: center;
+  gap: 0.6rem;
+  font-size: 0.85rem;
+}
+
+.dt-name {
+  overflow-wrap: anywhere;
+}
+
+.dt-name .muted {
+  display: block;
+  font-size: 0.78rem;
+}
+
+.dt-track {
+  height: 0.75rem;
+  border-radius: 4px;
+  background: var(--surface-2);
+}
+
+.dt-bar {
+  display: block;
+  height: 100%;
+  border-radius: 0 4px 4px 0;
+  background: var(--primary);
+}
+
+/* 사유 미기록: 같은 색에 빗금 (색만으로 구별하지 않게 이름도 함께 적는다) */
+.dt-bar.is-unknown {
+  background: repeating-linear-gradient(135deg, var(--text-muted) 0 3px, var(--surface-2) 3px 6px);
+}
+
+.dt-value {
+  min-width: 4.5rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+  white-space: nowrap;
+}
+
+.dt-records {
+  margin-top: 1rem;
+}
+
+.dt-records summary {
+  cursor: pointer;
+  font-weight: 600;
+}
+
+@media (max-width: 640px) {
+  .dt-row {
+    grid-template-columns: 1fr auto;
+  }
+
+  .dt-track {
+    grid-column: 1 / -1;
+    grid-row: 2;
+  }
+}

@@ -1,4 +1,5 @@
 import { cleanText, normalizePartNo, validateQty } from '../validation.js'
+import { validateStop } from './stop.js'
 import { EVENT_TYPES, INSPECTION_LIMITS, PRIORITIES, RESULTS, SOURCES, STATUS_AFTER_EVENT } from './constants.js'
 
 const { REQUEST, ASSIGN, START, COMPLETE, CANCEL, RECUR } = EVENT_TYPES
@@ -118,7 +119,9 @@ const PAYLOAD_BUILDERS = {
     if (lengthError) return { error: lengthError }
     const usedParts = validatePartLines(input.usedParts)
     if (usedParts.error) return usedParts
-    return { value: { result: input.result, findings, actions, usedParts: usedParts.value } }
+    const stop = validateStop(input)
+    if (stop.error) return stop
+    return { value: { result: input.result, findings, actions, usedParts: usedParts.value, ...stop.value } }
   },
   [CANCEL]: (input) => {
     const reason = cleanText(input.reason)

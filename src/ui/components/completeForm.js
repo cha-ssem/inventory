@@ -1,6 +1,7 @@
 import { completeInspection } from '../../data/inspectionActions.js'
 import { MODEL_PARTS } from '../../data/facilityCatalog.js'
-import { INSPECTION_LIMITS, RESULTS } from '../../domain/inspection/constants.js'
+import { INSPECTION_LIMITS, RESULTS, STOP_REASONS } from '../../domain/inspection/constants.js'
+import { suggestStopHours } from '../../domain/inspection/stop.js'
 import { presetUsedParts } from '../../domain/inspection/partRequest.js'
 import { formatNumber, html, qs, qsa } from '../dom.js'
 import { option } from '../inspectionFormat.js'
@@ -24,6 +25,23 @@ const partRow = (choices, preset = { partNo: '', qty: 1 }) => html`<div class="u
   <button type="button" class="btn-icon" data-remove-part aria-label="이 부품 빼기">✕</button>
 </div>`
 
+// 설비 정지: 사유를 고르면 정지 시간 칸이 열린다. 점검을 시작했으면 시작부터 지금까지를 미리 채운다.
+const stopFields = (request) => {
+  const suggested = suggestStopHours(request.startedAt, new Date().toISOString())
+  return html`<div class="grid-2 compact stop-fields">
+    <div class="field">
+      <label for="cp-stop">설비 정지 *</label>
+      <select class="input" id="cp-stop" name="stopReason" required aria-describedby="cp-stop-help">${option('', '고르세요', '')}${Object.entries(STOP_REASONS).map(([k, v]) => option(k, v, ''))}</select>
+    </div>
+    <div class="field" data-stop-hours hidden>
+      <label for="cp-stop-hours">정지 시간(시간) *</label>
+      <input class="input" id="cp-stop-hours" name="stopHours" inputmode="decimal" autocomplete="off" value="${suggested}" placeholder="예: 3.5" ${suggested ? html`aria-describedby="cp-stop-hours-help"` : ''} />
+      ${suggested ? html`<span class="muted field-hint" id="cp-stop-hours-help">점검 시작부터 지금까지 ${suggested}시간으로 채웠습니다. 설비가 실제로 멈춰 있던 시간으로 고치세요.</span>` : ''}
+    </div>
+  </div>
+  <p class="muted field-hint" id="cp-stop-help">설비가 멈춘 시간을 사유와 함께 적으면 공정 현황의 비가동 분석과 위탁운영 보고서 가동률에 쓰입니다.</p>`
+}
+
 const readUsedParts = (form) => {
   const rows = qsa(form, '.used-part-row')
   return rows
@@ -42,6 +60,7 @@ export const openCompleteForm = ({ store, inspection, request, machine, onDone }
         <label for="cp-result">점검 결과 *</label>
         <select class="input" id="cp-result" name="result">${option('', '고르세요', '')}${Object.entries(RESULTS).map(([k, v]) => option(k, v, ''))}</select>
       </div>
+      ${stopFields(request)}
       <div class="field">
         <label for="cp-findings">점검 내용</label>
         <textarea class="input" id="cp-findings" name="findings" rows="3" maxlength="${INSPECTION_LIMITS.maxNote}" placeholder="예: 파쇄축에 철선이 감겨 과부하 발생"></textarea>
@@ -59,6 +78,10 @@ export const openCompleteForm = ({ store, inspection, request, machine, onDone }
       ${actorField('cp-actor')} ${formButtons('완료')}`,
     onMount: (form) => {
       const list = qs(form, '.used-part-list')
+      const hoursField = qs(form, '[data-stop-hours]')
+      form.elements.stopReason.addEventListener('change', (event) => {
+        hoursField.hidden = event.target.value === '' || event.target.value === 'NONE'
+      })
       form.addEventListener('click', (event) => {
         if (event.target.closest('[data-add-part]')) {
           if (qsa(list, '.used-part-row').length >= INSPECTION_LIMITS.maxUsedParts) return
@@ -68,8 +91,8 @@ export const openCompleteForm = ({ store, inspection, request, machine, onDone }
         event.target.closest('[data-remove-part]')?.closest('.used-part-row').remove()
       })
     },
-    save: ({ actor, result, findings, actions }, form) =>
-      completeInspection({ store, inspection }, request.requestId, { result, findings, actions, usedParts: readUsedParts(form) }, actor),
+    save: ({ actor, result, findings, actions, stopReason, stopHours }, form) =>
+      completeInspection({ store, inspection }, request.requestId, { result, findings, actions, usedParts: readUsedParts(form), stopReason, stopHours }, actor),
     successMessage: '점검을 완료했습니다.',
     onDone,
   })

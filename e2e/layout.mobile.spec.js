@@ -34,10 +34,21 @@ for (const width of [412, 360]) {
       const top = (text) => boxes.find((b) => b.text === text).top
       // 입출고 6개는 한 줄, 확장 메뉴는 다음 줄
       expect(new Set(['입출고 대시보드', '입고', '출고', '재고 현황', '이력', '부품 관리'].map(top)).size).toBe(1)
-      expect(new Set(['현장점검 대시보드', '공정 현황', '시설 현황', '모니터링', '반입·출하', '보고서'].map(top)).size).toBe(1)
+      expect(new Set(['현장점검 대시보드', '모니터링', '시설 현황', '공정 현황', '반입·출하', '보고서 관리'].map(top)).size).toBe(1)
       expect(top('현장점검 대시보드')).toBeGreaterThan(top('입출고 대시보드'))
-      await page.getByRole('link', { name: '보고서', exact: true }).click()
+      await page.getByRole('link', { name: '보고서 관리', exact: true }).click()
       await expect(page).toHaveURL(/#\/reports/)
+    })
+
+    test('입출고 이력은 기록마다 카드로, 가로로 넘치지 않는다', async ({ page }) => {
+      await page.goto('/#/history')
+      await page.getByRole('button', { name: '전체 기간' }).click()
+      const card = page.locator('.tx-table tbody tr').first()
+      await expect(card).toHaveCSS('display', 'flex')
+      await expect(page.locator('.tx-table thead')).toBeHidden()
+      expect(await fitsWidth(page)).toBe(true)
+      const rights = await card.locator('td').evaluateAll((tds) => tds.map((td) => td.getBoundingClientRect().right))
+      rights.forEach((r) => expect(r).toBeLessThanOrEqual(width))
     })
 
     test('재고 현황은 품목마다 카드로 보이고, 부족 품목은 빨간 테두리', async ({ page }) => {

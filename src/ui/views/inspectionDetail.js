@@ -1,7 +1,8 @@
 import { pendingReverts, revertSkippedCompletion } from '../../data/inspectionActions.js'
 import { formatDateTime } from '../../domain/dates.js'
 import { availableActions } from '../../domain/inspection/flow.js'
-import { METRICS } from '../../domain/inspection/constants.js'
+import { METRICS, STOP_REASONS } from '../../domain/inspection/constants.js'
+import { recordedStop } from '../../domain/inspection/stop.js'
 import { formatNumber, html, setHtml } from '../dom.js'
 import { notifyResult, toast } from '../feedback.js'
 import { openCompleteForm } from '../components/completeForm.js'
@@ -32,6 +33,13 @@ function readingText(reading) {
 
 const partName = (store, partNo) => store.getState().parts.find((p) => p.partNo === partNo)?.name ?? ''
 
+// 정지 사유를 적은 완료만 (예전 기록은 줄을 감춘다)
+const stopLine = (c) => {
+  const stop = recordedStop(c)
+  if (!stop) return ''
+  return html`<dt>설비 정지</dt><dd data-testid="stop-line">${STOP_REASONS[stop.reason]}${stop.hours > 0 ? html` · ${stop.hours}시간` : ''}</dd>`
+}
+
 const completionView = (request, store) => {
   const c = request.completion
   if (!c) return ''
@@ -40,6 +48,7 @@ const completionView = (request, store) => {
     <dl class="detail-list">
       <dt>점검 내용</dt><dd class="pre">${c.findings || '-'}</dd>
       <dt>조치 내용</dt><dd class="pre">${c.actions || '-'}</dd>
+      ${stopLine(c)}
       <dt>사용 부품</dt>
       <dd>${(c.usedParts ?? []).length === 0 ? '없음' : html`<ul class="plain">${c.usedParts.map((u) => html`<li><span class="mono">${u.partNo}</span> ${partName(store, u.partNo)} × ${formatNumber(u.qty)}</li>`)}</ul>`}</dd>
     </dl>
